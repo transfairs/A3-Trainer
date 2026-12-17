@@ -88,6 +88,10 @@ namespace A3_Trainer.Controller
         internal const int ClubPresident = 0x8F0;
         internal const int ClubOpposition = 0x8F8;
         internal const int ClubFounded = 0x920;    // byte day, byte month, word year (FUN_0069D6E2)
+        // Two jersey sets of 4 bytes (DB +0x7E/+0x82, FUN_0068D411), in the editor's terms (Editor.exe tables at
+        // 0x513060/0x513094): {pattern << 4 | shirt colour, shorts colour, ringed socks 0x10 | socks colour, stripe colour}.
+        internal const int ClubJerseys = 0x114;
+        internal const int ClubJerseysSize = 8;
 
         // --- Working copies of the loaded clubs (own club, next opponent; FUN_00639E63): 6 entries of
         // 12 bytes {used, country, number, ...; object pointer at +8}. The game writes the object back to
@@ -99,6 +103,7 @@ namespace A3_Trainer.Controller
         internal const int ClubCopyName = 0x02;    // copied from the record when the club is loaded (FUN_0063B75A)
         internal const int ClubCopyTrouble = 0x102;
         internal const int ClubCopyImage = 0x10F;
+        internal const int ClubCopyJerseys = 0xE4;   // the 8 jersey bytes, copied as a block (FUN_0063B75A / FUN_0063C908)
         internal const int ClubCopyFanCrowd = 0xEC;
         internal const int ClubCopyFanType = 0xED;
         internal const int ClubCopyFriend = 0xF3;
@@ -379,6 +384,16 @@ namespace A3_Trainer.Controller
         internal const int SquadCount = 0xE2;           // club working copy: word
         internal const int Squad = 0xB50;               // club working copy: pointer per player to its working copy, number first
         internal const int SquadCapacity = 35;          // the game's own limit for adding a player (0x23)
+    }
+
+    /// <summary>The game's clock, which GameSpeed redirects: the timeGetTime import slots and how activesim.dll is recognised.</summary>
+    internal static class SpeedCode
+    {
+        internal const uint TimeSlot = 0x0080D7A0;         // anstoss3.exe: import slot WINMM!timeGetTime
+        internal const uint EngineImport = 0x0080D7B8;     // anstoss3.exe: import slot activesim!CGameCalc::SetCalcTime, lies inside activesim.dll
+        internal const uint EngineTimeSlot = 0x0009D3A8;   // activesim.dll: import slot WINMM!timeGetTime (relative to its base)
+        internal const uint EngineTimeStamp = 976197479;   // activesim.dll: link time stamp in its PE header
+        internal const uint EngineImageSize = 0x0017D000;  // activesim.dll: image size in its PE header
     }
 
     /// <summary>Offsets in a stadium (0xD0 bytes), see the database import FUN_0068BCCB; checked on the stadium page.</summary>

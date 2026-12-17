@@ -236,6 +236,38 @@ namespace A3_Trainer.Tests
         });
 
         [Fact]
+        public void Mechanics_GameSpeed_IsSetNow_OrWhenTheGameIsAttached() => StaThread.Run(() =>
+        {
+            FakeGameMemory m = GameSpeedTests.WithClock();
+            using (MainWindow window = Window(m, attached: false))
+            {
+                TestHelpers.Set(window, "gameSpeed", new GameSpeed(m, new TransferInjectorTests.FakeCode(m)));
+                var menu = (ToolStripMenuItem)MenuItem(window, "Spielmechaniken", "Spielgeschwindigkeit");
+                ToolStripMenuItem Item(string text) => menu.DropDownItems.Cast<ToolStripMenuItem>().Single(i => i.Text == text);
+                Assert.Equal(GameSpeed.Rates.Length, menu.DropDownItems.Count);
+                Assert.True(Item("Normal").Checked);
+
+                TestHelpers.Click(Item("0,5-fach"));                // no game yet: only remembered
+                Assert.True(Item("0,5-fach").Checked);
+                Assert.Empty(m.Writes);
+
+                TestHelpers.Get<ProcessMemory>(window, "memory").mProc.Process = Process.GetCurrentProcess();
+                TestHelpers.Invoke(window, "ApplySpeed");           // as on attaching
+                Assert.Equal(500, new GameSpeed(m, null).CurrentRate());
+
+                TestHelpers.Click(Item("2-fach"));
+                Assert.Equal(2000, new GameSpeed(m, null).CurrentRate());
+                Assert.False(Item("0,5-fach").Checked);
+
+                // A speed that can't be set falls back to normal.
+                FakeGameMemory empty = new FakeGameMemory();
+                TestHelpers.Set(window, "gameSpeed", new GameSpeed(empty, new TransferInjectorTests.FakeCode(empty)));
+                TestHelpers.Click(Item("3-fach"));
+                Assert.True(Item("Normal").Checked);
+            }
+        });
+
+        [Fact]
         public void Opponent_WhenNoneIsLoaded_SaysSo() => StaThread.Run(() =>
         {
             using (MainWindow window = Window(A3GameTests.Career()))

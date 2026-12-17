@@ -150,6 +150,19 @@ namespace A3_Trainer.Model
         internal const int RelationshipStateShift = 2;
         internal const int RelationshipStateMask = 0x1C;
 
+        /// <summary>Jersey colours in the editor's order (Editor.exe table 0x513060).</summary>
+        internal static readonly string[] JerseyColors =
+        {
+            "weiß", "rot", "gelb", "blau", "hellgrün", "grün", "türkis", "hellblau", "braun", "lila", "orange", "schwarz", "weinrot",
+        };
+
+        /// <summary>Shirt patterns in the editor's order (Editor.exe table 0x513094, 0 = without pattern).</summary>
+        internal static readonly string[] ShirtPatterns =
+        {
+            "einfarbig", "längs gestreift", "quer gestreift", "Halb/Halb gestreift", "Schulter", "Brustring", "Ärmel gestreift",
+            "Mittelstreifen", "kariert", "schräg gestreift",
+        };
+
         /// <summary>Hobbies by their value in the record (text ids via table 0x008A8C7E), 0 = none.</summary>
         internal static readonly string[] Hobbies =
         {

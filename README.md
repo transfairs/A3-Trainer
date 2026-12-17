@@ -93,6 +93,9 @@ goals conceded).
 **Club identity** (`Verein → Eigener Verein`, tab `Identität`): fan name, number and kind of fans, the maximum
 fan crowd, hooligans, board, financial power, region (north/south), media city, fan friendship (kept mutual) and arch
 rival among the clubs of the same country.
+**Club jerseys** (tab `Trikots`): both jersey sets like the club editor's: pattern (plain, stripes, halves, shoulders,
+chest band, striped sleeves, centre stripe, checks, diagonal stripes), the two shirt colours, shorts, socks and ringed
+socks, with a preview of each set.
 **Manager**: name, private wealth, board trust, popularity with the media, the public and the fans;
 contract: salary, bonuses per point, cup round and title/promotion, the bonus for reaching the season goal, years left, the
 exit clause on offers and the club's option to extend (written to the manager object and the data the game writes it back to).
@@ -113,6 +116,9 @@ whose turn it is; with two or more, the `Trainer` menu lists them to look at ano
 **Game mechanics** (`Spielmechaniken`, only while trainer and game run; nothing of it goes into a save game):
 `Interviews: Wirkung der Antworten zeigen` appends each interview answer's effects to its text in the game, e.g.
 " [Fans -5, Vorstand -2]" (public, media, fans, board, reporter, team, a player).
+`Spielgeschwindigkeit` runs the game from 0.1 to 4 times its normal speed, for the menus, the match ticker and the
+3D match alike (the trainer redirects the game's clock `timeGetTime` in anstoss3.exe and activesim.dll; videos and
+sound keep the real clock). A speed picked before the game runs is set once it is attached.
 
 **Navigation**: the arrows at the left of the menu (or Alt+← / Alt+→) go back and forward through the pages shown.
 

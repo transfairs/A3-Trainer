@@ -22,6 +22,7 @@ namespace A3_Trainer
         private readonly PlayerView playerView;
         private readonly ClubView clubView;
         private readonly IdentityView identityView;
+        private readonly JerseyView jerseyView;
         private readonly StadiumView stadiumView;
         private readonly BoardView boardView;
         private readonly FinancesView financesView;
@@ -36,6 +37,10 @@ namespace A3_Trainer
         private readonly InterviewEffects interviewEffects;
         private readonly ToolStripMenuItem interviewItem = new ToolStripMenuItem("Interviews: Wirkung der Antworten zeigen") { CheckOnClick = true };
         private readonly Timer mechanicsTimer = new Timer { Interval = 250 };
+        private readonly GameSpeed gameSpeed;
+        private readonly ToolStripMenuItem speedMenu = new ToolStripMenuItem("Spielgeschwindigkeit");
+        // The speed picked in the menu (per mille); set again whenever the game is attached.
+        private int speed = GameSpeed.Normal;
         private readonly Label waiting;
 
         private enum Page { Squad, Opponent, Amateurs, Other, Club, OtherClub, Manager }
@@ -75,6 +80,13 @@ namespace A3_Trainer
             this.managerMenu.DropDownOpening += (s, e) => this.ListManagers();
             var mechanics = new ToolStripMenuItem("Spielmechaniken");
             mechanics.DropDownItems.Add(this.interviewItem);
+            foreach (int rate in GameSpeed.Rates)
+            {
+                int picked = rate;
+                this.speedMenu.DropDownItems.Add(new ToolStripMenuItem(GameSpeed.Text(rate), null, (s, e) => this.SetSpeed(picked)) { Tag = rate });
+            }
+            this.CheckSpeed();
+            mechanics.DropDownItems.Add(this.speedMenu);
             var help = new ToolStripMenuItem("?");
             help.DropDownItems.Add("Hilfe", null, (s, e) => this.ShowHelp());
             help.DropDownItems.Add("Onlinehilfe", null, (s, e) => this.OpenHelp());
@@ -91,19 +103,21 @@ namespace A3_Trainer
             this.game = new A3Game(live);
             this.playerView = new PlayerView(this.memory, this.game) { Transfers = new TransferInjector(live, live) };
             this.interviewEffects = new InterviewEffects(live, live);
+            this.gameSpeed = new GameSpeed(live, live);
             this.interviewItem.CheckedChanged += (s, e) => this.SwitchInterviewEffects(this.interviewItem.Checked);
             this.mechanicsTimer.Tick += (s, e) => this.TickMechanics();
             this.Disposed += (s, e) => this.mechanicsTimer.Dispose();
             this.playerView.ClubChosen += this.OnClubChosen;
             this.clubView = new ClubView(this.memory, this.game);
             this.identityView = new IdentityView(this.memory, this.game);
+            this.jerseyView = new JerseyView(this.memory, this.game);
             this.stadiumView = new StadiumView(this.memory, this.game);
             this.boardView = new BoardView(this.memory, this.game);
             this.financesView = new FinancesView(this.memory, this.game);
             this.investmentsView = new InvestmentsView(this.memory, this.game);
             this.clubPicker = new ClubPicker(this.clubCountryBox, this.clubClubBox);
             this.clubPicker.Picked += this.OnClubPagePicked;
-            this.clubPages = new PagesView().Add("Verein", this.clubView).Add("Identität", this.identityView).Add("Stadion", this.stadiumView).Add("Finanzen", this.financesView).Add("Anlagen", this.investmentsView).Add("Präsidium", this.boardView)
+            this.clubPages = new PagesView().Add("Verein", this.clubView).Add("Identität", this.identityView).Add("Trikots", this.jerseyView).Add("Stadion", this.stadiumView).Add("Finanzen", this.financesView).Add("Anlagen", this.investmentsView).Add("Präsidium", this.boardView)
                 .AddClubChoice(this.clubPicker);
             this.managerView = new ManagerView(this.memory, this.game);
             this.personView = new PersonView(this.memory, this.game);
@@ -128,6 +142,7 @@ namespace A3_Trainer
         internal void OnGameAttached()
         {
             this.manager = this.game.ActiveManager();
+            this.ApplySpeed();
             this.Show(this.page);
             this.RecordNavigation(this.HistoryKey(this.page), this.Restorer(this.page));
         }
@@ -257,6 +272,8 @@ namespace A3_Trainer
             this.clubView.RefreshValues();
             this.identityView.Club = club;
             this.identityView.RefreshValues();
+            this.jerseyView.Club = club;
+            this.jerseyView.RefreshValues();
             this.stadiumView.Club = club;
             this.stadiumView.RefreshValues();
             this.financesView.Club = club;
@@ -338,6 +355,29 @@ namespace A3_Trainer
             {
                 Logger.Error("Interview-Wirkungen konnten nicht angezeigt werden", ex);
             }
+        }
+
+        // A speed picked without the game is set as soon as it is attached.
+        private void SetSpeed(int rate)
+        {
+            this.speed = rate;
+            this.ApplySpeed();
+        }
+
+        private void ApplySpeed()
+        {
+            if (this.memory.mProc.Process != null && !this.gameSpeed.SetRate(this.speed))
+            {
+                Logger.Warn($"Spielgeschwindigkeit {this.speed} konnte nicht gesetzt werden");
+                this.speed = GameSpeed.Normal;
+            }
+            this.CheckSpeed();
+        }
+
+        private void CheckSpeed()
+        {
+            foreach (ToolStripMenuItem item in this.speedMenu.DropDownItems)
+                item.Checked = (int)item.Tag == this.speed;
         }
 
         /// <summary>Shows a dialog modally over the window; tests replace it so no dialog blocks them.</summary>

@@ -803,6 +803,31 @@ namespace A3_Trainer.Controller
             this.WriteFriend(friend, theirs.Friend, edited.Key.Number);
         }
 
+        /// <summary>The club's two jersey sets, or null if there is no such club.</summary>
+        internal ClubJerseys ReadJerseys(ClubKey key)
+        {
+            uint? club = this.ClubAddress(key);
+            if (!club.HasValue)
+                return null;
+            // The loaded club's working copy is what the game uses.
+            uint copy = this.ClubCopy(key);
+            byte[] data = this.memory.Read(copy != 0 ? copy + A3Addresses.ClubCopyJerseys : club.Value + A3Addresses.ClubJerseys,
+                A3Addresses.ClubJerseysSize);
+            return data == null ? null : new ClubJerseys { Key = key, Bytes = data };
+        }
+
+        /// <summary>Writes the jerseys if they changed, into the record and the working copy of a loaded club.</summary>
+        internal void SaveJerseys(ClubJerseys original, ClubJerseys edited)
+        {
+            if (original.Bytes.SequenceEqual(edited.Bytes))
+                return;
+            uint club = this.ClubAddress(edited.Key).Value;
+            this.memory.Write(club + A3Addresses.ClubJerseys, edited.Bytes);
+            uint copy = this.ClubCopy(edited.Key);
+            if (copy != 0)
+                this.memory.Write(copy + A3Addresses.ClubCopyJerseys, edited.Bytes);
+        }
+
         private void WriteFriend(ClubKey key, int was, int now) =>
             this.WriteClubField(key, A3Addresses.ClubFriend, A3Addresses.ClubCopyFriend, was, now);
 

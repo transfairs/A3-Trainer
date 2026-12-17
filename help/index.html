@@ -87,7 +87,7 @@
                 <figcaption>Eigener Kader: Spielerliste links, Details mit Registerkarten rechts</figcaption>
               </figure>
               <figure>
-                <img class="screenshot" src="img/club.png" alt="Verein: Vereinsauswahl über den Reitern Verein, Identität, Stadion, Finanzen, Anlagen und Präsidium">
+                <img class="screenshot" src="img/club.png" alt="Verein: Vereinsauswahl über den Reitern Verein, Identität, Trikots, Stadion, Finanzen, Anlagen und Präsidium">
                 <figcaption>Verein: Auswahl des Vereins über den Reitern, darunter seine Daten</figcaption>
               </figure>
             </div>
@@ -96,8 +96,8 @@
 
           <div class="toc-grid">
             <a class="toc-card" href="#spieler" data-jump="spieler"><h3>Spieler</h3><p>Kader, nächsten Gegner und jeden anderen Verein bearbeiten: Daten, Positionen, Fähigkeiten, Eigenschaften, Vertrag, Privatleben, Wechsel.</p></a>
-            <a class="toc-card" href="#verein" data-jump="verein"><h3>Verein &amp; Manager</h3><p>Jeder Verein: Daten, Identität, Stadion, Finanzen, Anlagen und Präsidium; der Manager: Vertrag, Person, Karriere und Aktien.</p></a>
-            <a class="toc-card" href="#mechaniken" data-jump="mechaniken"><h3>Spielmechaniken</h3><p>Hilfen während des Spiels, etwa die Wirkung jeder Interview-Antwort.</p></a>
+            <a class="toc-card" href="#verein" data-jump="verein"><h3>Verein &amp; Manager</h3><p>Jeder Verein: Daten, Identität, Trikots, Stadion, Finanzen, Anlagen und Präsidium; der Manager: Vertrag, Person, Karriere und Aktien.</p></a>
+            <a class="toc-card" href="#mechaniken" data-jump="mechaniken"><h3>Spielmechaniken</h3><p>Hilfen während des Spiels, etwa die Wirkung jeder Interview-Antwort oder die Spielgeschwindigkeit.</p></a>
             <a class="toc-card" href="#faq" data-jump="faq"><h3>Fehlerbehebung</h3><p>Häufige Fragen, bekannte Grenzen und die Logdatei.</p></a>
           </div>
         </div>
@@ -301,6 +301,17 @@
             </dl>
           </fieldset>
           <fieldset class="groupbox">
+            <legend>Trikots (<span class="menu-path">Verein → Eigener Verein</span>, Reiter „Trikots“)</legend>
+            <dl class="field-list">
+              <dt>Muster</dt><dd>Einfarbig, längs, quer oder schräg gestreift, Halb/Halb gestreift, Schulter, Brustring, Ärmel gestreift, Mittelstreifen oder kariert.</dd>
+              <dt>Trikotfarbe 1, Trikotfarbe 2</dt><dd>Die Grundfarbe des Trikots und die Farbe des Musters.</dd>
+              <dt>Hose, Stutzen</dt><dd>Die Farben von Hose und Stutzen.</dd>
+              <dt>Ringelsocken</dt><dd>Stutzen mit Ringeln in der Farbe der Hose.</dd>
+            </dl>
+            <p>Jeder Verein hat zwei Trikotsätze mit den 13 Farben des Vereinseditors, von Weiß bis Weinrot. Die Figur neben jedem Satz zeigt das Trikot und folgt den Eingaben schon vor dem Speichern.</p>
+            <img class="screenshot" src="img/jerseys.png" alt="Trikots: zwei Trikotsätze mit Muster, Farben und Vorschau">
+          </fieldset>
+          <fieldset class="groupbox">
             <legend>Stadion (<span class="menu-path">Verein → Eigener Verein</span>, Reiter „Stadion“)</legend>
             <dl class="field-list">
               <dt>Name, Ort</dt><dd>Wie das Stadion heißt und wo es steht.</dd>
@@ -390,6 +401,10 @@
           <fieldset class="groupbox">
             <legend>Interviews: Wirkung der Antworten zeigen</legend>
             <p>Einschalten über <span class="menu-path">Spielmechaniken → Interviews: Wirkung der Antworten zeigen</span>. Dann steht bei jedem Interview hinter jeder Antwort, was sie bewirkt, zum Beispiel „[Fans -5, Vorstand -2]“. Gemeint sind Ihre Beliebtheit in der Öffentlichkeit, bei den Medien und den Fans, das Vertrauen des Vorstands, die Laune des Reporters, die Stimmung in der Mannschaft und die Meinung eines Spielers über Sie. Antworten ohne Angabe ändern nichts davon.</p>
+          </fieldset>
+          <fieldset class="groupbox">
+            <legend>Spielgeschwindigkeit</legend>
+            <p>Unter <span class="menu-path">Spielmechaniken → Spielgeschwindigkeit</span> läuft das Spiel langsamer oder schneller, vom 0,1-fachen bis zum 4-fachen Tempo. Das gilt für Menüs, Liveticker und 3D-Spiel gleichermaßen. Videos und Musik laufen in normalem Tempo weiter. <span class="menu-path">Normal</span> stellt das gewohnte Tempo wieder her. Eine Geschwindigkeit, die Sie wählen, bevor das Spiel läuft, gilt, sobald der Trainer mit dem Spiel verbunden ist.</p>
           </fieldset>
         </div>
       </section>
