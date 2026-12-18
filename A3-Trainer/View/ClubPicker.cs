@@ -68,6 +68,8 @@ namespace A3_Trainer.View
                     return;
                 this.clubName = game.ClubName;
                 this.Clubs = game.ReadClubs();
+                if (this.WithNationalTeams)
+                    this.Clubs.AddRange(game.ReadNationalTeams());
                 this.countryBox.Items.AddRange(this.Clubs.Select(c => c.Country).Distinct()
                     .Select(country => new ClubChoice(country < countryNames.Count ? countryNames[country] : country.ToString(), new ClubKey(country, 0)))
                     .OrderBy(c => c.Text, StringComparer.CurrentCulture).Cast<object>().ToArray());
@@ -80,13 +82,20 @@ namespace A3_Trainer.View
             }
         }
 
-        /// <summary>The clubs of <paramref name="country"/> as choices, in the game's order.</summary>
+        /// <summary>Whether each country also offers its national team (first in its list).</summary>
+        internal bool WithNationalTeams { get; set; }
+
+        /// <summary>The clubs of <paramref name="country"/> as choices, sorted by name; no national team.</summary>
         internal IEnumerable<ClubChoice> ClubsOf(int country) =>
-            this.Clubs.Where(c => c.Country == country).Select(key => new ClubChoice(this.clubName(key), key));
+            this.Clubs.Where(c => c.Country == country && !c.IsNational).Select(key => new ClubChoice(this.clubName(key), key))
+                .OrderBy(c => c.Text, StringComparer.CurrentCulture);
 
         private void FillClubBox(int country)
         {
             this.clubBox.Items.Clear();
+            ClubKey national = ClubKey.National(country);
+            if (this.Clubs.Contains(national))
+                this.clubBox.Items.Add(new ClubChoice(this.clubName(national), national));
             this.clubBox.Items.AddRange(this.ClubsOf(country).Cast<object>().ToArray());
             this.clubBox.SelectedItem = this.clubBox.Items.Cast<ClubChoice>().FirstOrDefault(c => c.Club.Equals(this.shown));
         }

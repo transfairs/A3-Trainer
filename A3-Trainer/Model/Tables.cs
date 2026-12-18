@@ -129,11 +129,12 @@ namespace A3_Trainer.Model
         internal static readonly string[] HairColors = { "hellblond", "blond", "braun", "rot", "schwarz", "Glatze", "grau" };
 
         /// <summary>
-        /// Hair types, bits 4-7 of the hair byte. The editor offers 0-3; the game's own generator also
-        /// sets 4, the only value that gets the fourth hair model of the 3D match (table at 0x008A6A90:
-        /// 0 and 1 share a model).
+        /// Hair types, bits 4-7 of the hair byte, named after the portrait. The editor offers 0-3; the game's own
+        /// generator also sets 4, the only value that gets the long hair model of the 3D match (table at 0x008A6A90:
+        /// 0 and 1 share a model, so 1-3 look one step shorter there). The portrait table has no row for 4 and
+        /// shows the next skin colour's "extrem kurz".
         /// </summary>
-        internal static readonly string[] HairTypes = { "extrem kurz", "kurz", "Wuschelkopf", "lang", "Sonderfrisur" };
+        internal static readonly string[] HairTypes = { "extrem kurz", "kurz", "Wuschelkopf", "lang", "lang (3D)" };
 
         /// <summary>
         /// Beards, one bit each in bits 4-7 of the appearance byte. Version 1.40 doesn't show them: its

@@ -259,6 +259,18 @@ namespace A3_Trainer.Tests
                 Assert.Equal(2000, new GameSpeed(m, null).CurrentRate());
                 Assert.False(Item("0,5-fach").Checked);
 
+                // The shortcuts in the game step the same speeds and tick the menu.
+                var down = new System.Collections.Generic.HashSet<int> { 0x11, 0xBD };
+                TestHelpers.Set(window, "speedKeys", SpeedKeysTests.Keys(down, Process.GetCurrentProcess().Id));
+                TestHelpers.Invoke(window, "PollSpeedKeys");
+                Assert.Equal(1500, new GameSpeed(m, null).CurrentRate());
+                Assert.True(Item("1,5-fach").Checked);
+                TestHelpers.Invoke(window, "PollSpeedKeys");        // still held: nothing more
+                Assert.Equal(1500, new GameSpeed(m, null).CurrentRate());
+                TestHelpers.Get<ProcessMemory>(window, "memory").mProc.Process = null;
+                TestHelpers.Invoke(window, "PollSpeedKeys");
+                TestHelpers.Get<ProcessMemory>(window, "memory").mProc.Process = Process.GetCurrentProcess();
+
                 // A speed that can't be set falls back to normal.
                 FakeGameMemory empty = new FakeGameMemory();
                 TestHelpers.Set(window, "gameSpeed", new GameSpeed(empty, new TransferInjectorTests.FakeCode(empty)));

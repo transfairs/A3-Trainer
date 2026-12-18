@@ -89,7 +89,8 @@ namespace A3_Trainer.View
         // Moving the player to another club through the game's own transfer (TransferInjector).
         private readonly ComboBox transferCountry = Combo();
         private readonly ComboBox transferClub = Combo();
-        private readonly NumericUpDown transferFee = Number(0, 2000000);
+        // In Mio. DM to two places; the game's fee is a 32-bit amount in DM.
+        private readonly NumericUpDown transferFee = new NumericUpDown { Minimum = 0, Maximum = 2000, DecimalPlaces = 2, Increment = 0.5m };
         private readonly CheckBox transferNow = new CheckBox { Text = "sofort (sonst zum Saisonende)" };
         private readonly CheckBox transferListed = new CheckBox { Text = "Auf der Transferliste (mit Speichern)" };
         private readonly Button transferRequest = new Button { Text = "Wechsel anfordern" };
@@ -120,7 +121,7 @@ namespace A3_Trainer.View
         internal PlayerView(ProcessMemory memory, A3Game game) : base(memory)
         {
             this.game = game;
-            this.picker = new ClubPicker(this.countryBox, this.clubBox);
+            this.picker = new ClubPicker(this.countryBox, this.clubBox) { WithNationalTeams = true };
             this.picker.Picked += this.ClubPicked;
             this.Size = new Size(630, 423);
             this.Font = new Font("Microsoft Sans Serif", 8.25f);
@@ -520,7 +521,7 @@ namespace A3_Trainer.View
             int y = 20;
             y = Row(group, y, "Land", this.transferCountry, 160);
             y = Row(group, y, "Neuer Verein", this.transferClub, 230);
-            group.Controls.Add(new Label { Text = "× 1.000 DM", Bounds = new Rectangle(200, y + 3, 150, 18) });
+            group.Controls.Add(new Label { Text = "Mio. DM", Bounds = new Rectangle(200, y + 3, 150, 18) });
             y = Row(group, y, "Ablöse", this.transferFee, 80);
             this.transferNow.SetBounds(14, y, 330, 18);
             group.Controls.Add(this.transferNow);
@@ -555,9 +556,9 @@ namespace A3_Trainer.View
                 if (this.club.HasValue && this.IsGameRunning(silent: true))
                 {
                     this.FillCountries();
-                    TransferInjector.Outcome outcome = this.Transfers?.TakeOutcome() ?? TransferInjector.Outcome.None;
-                    if (outcome != TransferInjector.Outcome.None)
-                        this.transferNote = OutcomeText(outcome);
+                    List<TransferInjector.Outcome> outcomes = this.Transfers?.TakeOutcomes();
+                    if (outcomes != null && outcomes.Count > 0)
+                        this.transferNote = OutcomeText(outcomes);
                     this.today = this.game.Today();
                     this.players = this.game.ReadPlayers(this.club.Value);
                 }
@@ -767,8 +768,8 @@ namespace A3_Trainer.View
             }
             if (this.transferClub.SelectedIndex < 0 && this.transferClub.Items.Count > 0)
                 this.transferClub.SelectedIndex = 0;
-            SetNumber(this.transferFee, (int)this.transferFee.Value);
-            this.transferStatus.Text = this.Transfers?.PendingPlayer() == player.Index
+            this.transferFee.Text = this.transferFee.Value.ToString("N2");
+            this.transferStatus.Text = this.Transfers != null && this.Transfers.IsPending(player.Index)
                 ? "Wechsel angefordert, er geschieht beim nächsten Tagesabschluss."
                 : this.transferNote;
         }
@@ -793,20 +794,32 @@ namespace A3_Trainer.View
             }
             var from = new ClubKey(this.shown.ClubCountry, this.shown.ClubNumber);
             TransferInjector.RequestResult result = this.Transfers.Request(
-                this.shown.Index, from, target.Club, (int)this.transferFee.Value * 1000, this.transferNow.Checked);
+                this.shown.Index, from, target.Club, (int)Math.Round(this.transferFee.Value * 1000000m), this.transferNow.Checked);
             this.transferNote = "";
             this.transferStatus.Text =
                 result == TransferInjector.RequestResult.Requested ? $"Wechsel zu {target.Text} angefordert, er geschieht beim nächsten Tagesabschluss." :
                 result == TransferInjector.RequestResult.SameClub ? "Der Spieler spielt schon bei diesem Verein." :
+                result == TransferInjector.RequestResult.QueueFull ? $"Es warten schon {TransferInjector.Slots} Wechsel auf den nächsten Tagesabschluss." :
                 "Wechsel nicht möglich: Der Code des Spiels ist nicht wie erwartet.";
         }
 
-        // Reported once, after the daily processing that ran the request.
-        private static string OutcomeText(TransferInjector.Outcome outcome) =>
-            outcome == TransferInjector.Outcome.Done ? "Der letzte angeforderte Wechsel wurde ausgeführt." :
-            outcome == TransferInjector.Outcome.NotInClub ? "Der letzte angeforderte Wechsel fiel aus: Der Spieler war nicht mehr beim alten Verein." :
-            outcome == TransferInjector.Outcome.SquadFull ? $"Der letzte angeforderte Wechsel fiel aus: Der neue Verein hatte schon {TransferCode.SquadCapacity} Spieler." :
-            "";
+        // Reported once, after the daily processing that ran the requests.
+        private static string OutcomeText(List<TransferInjector.Outcome> outcomes)
+        {
+            int done = outcomes.Count(o => o == TransferInjector.Outcome.Done);
+            int notInClub = outcomes.Count(o => o == TransferInjector.Outcome.NotInClub);
+            int squadFull = outcomes.Count(o => o == TransferInjector.Outcome.SquadFull);
+            var parts = new List<string>();
+            if (done > 0)
+                parts.Add(done == 1 ? "Ein angeforderter Wechsel wurde ausgeführt." : $"{done} angeforderte Wechsel wurden ausgeführt.");
+            if (notInClub > 0)
+                parts.Add(Failed(notInClub) + "Der Spieler war nicht mehr beim alten Verein.");
+            if (squadFull > 0)
+                parts.Add(Failed(squadFull) + $"Der neue Verein hatte schon {TransferCode.SquadCapacity} Spieler.");
+            return string.Join(" ", parts.ToArray());
+        }
+
+        private static string Failed(int count) => count == 1 ? "Ein Wechsel fiel aus: " : $"{count} Wechsel fielen aus: ";
 
         // Partner and children into edited; false (with the reason in the status) if changed children
         // have an impossible birth date or share a name, which the game never does.

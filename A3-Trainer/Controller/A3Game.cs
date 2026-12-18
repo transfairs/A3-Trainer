@@ -58,10 +58,10 @@ namespace A3_Trainer.Controller
             return key.Country > 0 && this.ClubAddress(key).HasValue ? key : (ClubKey?)null;
         }
 
-        /// <summary>Address of a club's CDatenMannschaft, or null if the key doesn't name one.</summary>
+        /// <summary>Address of a club's CDatenMannschaft, or null if the key doesn't name one (a national team neither).</summary>
         internal uint? ClubAddress(ClubKey key)
         {
-            if (key.Country < 0 || key.Country > 255 || key.Number < 0 || key.Number > 255)
+            if (key.IsNational || key.Country < 0 || key.Country > 255 || key.Number < 0 || key.Number > 255)
                 return null;
             int index = this.ReadUInt16(A3Addresses.ClubIndexTable + (uint)(key.Country * 2)) + key.Number;
             if (index < 0 || index >= A3Addresses.ClubCount)
@@ -72,9 +72,47 @@ namespace A3_Trainer.Controller
             return address;
         }
 
-        /// <summary>The club's name, or "" if unknown.</summary>
+        /// <summary>The national team record of <paramref name="country"/>, or null if it has none with a squad.</summary>
+        internal uint? NationalAddress(int country)
+        {
+            if (country < 0 || country >= A3Addresses.NationalCount)
+                return null;
+            uint address = A3Addresses.NationalArray + (uint)(country * A3Addresses.NationalSize);
+            int count = this.ReadInt16(address + A3Addresses.SquadCount);
+            return this.ReadUInt32(address) == A3Addresses.ClubVtable && count > 0 && count <= A3Addresses.MaxNationalSquad
+                ? address : (uint?)null;
+        }
+
+        /// <summary>The player numbers of a national team's squad, empty if it has none.</summary>
+        internal List<int> NationalSquad(int country)
+        {
+            var squad = new List<int>();
+            uint? address = this.NationalAddress(country);
+            if (!address.HasValue)
+                return squad;
+            byte[] numbers = this.memory.Read(address.Value + A3Addresses.SquadPlayers, this.ReadInt16(address.Value + A3Addresses.SquadCount) * 2);
+            for (int i = 0; numbers != null && i < numbers.Length; i += 2)
+                squad.Add(BitConverter.ToUInt16(numbers, i));
+            return squad;
+        }
+
+        /// <summary>The national teams that have a squad, as keys.</summary>
+        internal List<ClubKey> ReadNationalTeams()
+        {
+            var teams = new List<ClubKey>();
+            for (int country = 0; country < A3Addresses.NationalCount; country++)
+            {
+                if (this.NationalAddress(country).HasValue)
+                    teams.Add(ClubKey.National(country));
+            }
+            return teams;
+        }
+
+        /// <summary>The club's name ("Nationalmannschaft" for a national team), or "" if unknown.</summary>
         internal string ClubName(ClubKey key)
         {
+            if (key.IsNational)
+                return this.NationalAddress(key.Country).HasValue ? "Nationalmannschaft" : "";
             uint? address = this.ClubAddress(key);
             return address.HasValue ? this.ReadString(address.Value + A3Addresses.ClubName, 0x14) : "";
         }
@@ -163,10 +201,11 @@ namespace A3_Trainer.Controller
             return entries;
         }
 
-        /// <summary>All players of the given club, sorted by position and strength.</summary>
+        /// <summary>All players of the given club or national team, sorted by position and strength.</summary>
         internal List<Player> ReadPlayers(ClubKey club)
         {
             var players = new List<Player>();
+            HashSet<int> national = club.IsNational ? new HashSet<int>(this.NationalSquad(club.Country)) : null;
             byte[] all = this.memory.Read(A3Addresses.PlayerArray, A3Addresses.PlayerSlots * A3Addresses.PlayerSize);
             if (all == null)
                 return players;
@@ -191,7 +230,7 @@ namespace A3_Trainer.Controller
                     }
                 }
 
-                if (player.ClubCountry != club.Country || player.ClubNumber != club.Number)
+                if (national != null ? !national.Contains(index) : player.ClubCountry != club.Country || player.ClubNumber != club.Number)
                     continue;
 
                 player.FirstName = this.ReadName(BitConverter.ToUInt16(all, offset + RecordOffset.FirstName));

@@ -57,6 +57,15 @@ namespace A3_Trainer.Controller
         internal const int ClubSize = 0x990;
         internal const int ClubCount = 492;
         internal const uint ClubIndexTable = 0x00AE5EF0;  // word per country: first club number
+
+        // --- National teams (CDatenMannschaft like the clubs), one per country number. Their squad is the list of
+        // player numbers at SquadPlayers (FUN_00635F76 loads it); club squads come from the players' club fields.
+        internal const uint NationalArray = 0x00A9D660;
+        internal const int NationalSize = 0x990;
+        internal const int NationalCount = 117;
+        internal const int SquadCount = 0x112;            // word
+        internal const int SquadPlayers = 0x1F2;          // word per player
+        internal const int MaxNationalSquad = 47;         // room up to the next field
         internal const int ClubName = 0x20;        // char[20]
         internal const int ClubShortName = 0x34;   // char[4]
         internal const int ClubCity = 0x38;        // char[20]

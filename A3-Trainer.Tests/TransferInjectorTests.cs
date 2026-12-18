@@ -70,7 +70,7 @@ namespace A3_Trainer.Tests
             var m = new FakeGameMemory();
             var injector = new TransferInjector(m, new FakeCode(m));
 
-            Assert.Null(injector.PendingPlayer());
+            Assert.Empty(injector.PendingPlayers());
             Assert.Equal(TransferInjector.RequestResult.Requested, injector.Request(1027, Bremen, Munich, 1000000, immediate: true));
 
             uint stub = CallTarget(m, TransferCode.MarketCallSites[0]) - TransferInjector.CodeOffset;
@@ -78,20 +78,65 @@ namespace A3_Trainer.Tests
             Assert.Equal(stub + TransferInjector.CodeOffset, CallTarget(m, TransferCode.MarketCallSites[1]));
             Assert.Equal(new uint[] { 1027, 14, 0, 14, 1, 1000000, 1 },
                 Enumerable.Range(0, 7).Select(i => m.ReadUInt32(stub + TransferInjector.ArgumentsOffset + (uint)i * 4)).ToArray());
-            Assert.Equal(1027, injector.PendingPlayer());
-            Assert.Equal(TransferInjector.Outcome.None, injector.TakeOutcome());
+            Assert.Equal(new[] { 1027 }, injector.PendingPlayers());
+            Assert.True(injector.IsPending(1027));
+            Assert.Empty(injector.TakeOutcomes());
 
-            // A second request replaces the first in the same stub.
+            // Another player's request goes into the next slot of the same stub; a new one of the same player replaces his.
             Assert.Equal(TransferInjector.RequestResult.Requested, injector.Request(1028, Munich, Bremen, 0, immediate: false));
             Assert.Equal(stub + TransferInjector.CodeOffset, CallTarget(m, TransferCode.MarketCallSites[0]));
-            Assert.Equal(0u, m.ReadUInt32(stub + TransferInjector.ArgumentsOffset + TransferInjector.ArgImmediate * 4));
+            uint second = stub + TransferInjector.SlotSize;
+            Assert.Equal(1028u, m.ReadUInt32(second + TransferInjector.ArgumentsOffset));
+            Assert.Equal(0u, m.ReadUInt32(second + TransferInjector.ArgumentsOffset + TransferInjector.ArgImmediate * 4));
+            Assert.Equal(TransferInjector.RequestResult.Requested, injector.Request(1027, Bremen, Munich, 5, immediate: true));
+            Assert.Equal(5u, m.ReadUInt32(stub + TransferInjector.ArgumentsOffset + TransferInjector.ArgFee * 4));
+            Assert.Equal(new[] { 1027, 1028 }, injector.PendingPlayers());
 
-            // The stub ran: the flag is down and the outcome is reported once.
+            // The stub ran: the flags are down and each outcome is reported once.
             m.PutUInt32(stub + TransferInjector.FlagOffset, 0);
             m.PutUInt32(stub + TransferInjector.OutcomeOffset, (uint)TransferInjector.Outcome.SquadFull);
-            Assert.Null(injector.PendingPlayer());
-            Assert.Equal(TransferInjector.Outcome.SquadFull, injector.TakeOutcome());
-            Assert.Equal(TransferInjector.Outcome.None, injector.TakeOutcome());
+            m.PutUInt32(second + TransferInjector.FlagOffset, 0);
+            m.PutUInt32(second + TransferInjector.OutcomeOffset, (uint)TransferInjector.Outcome.Done);
+            Assert.Empty(injector.PendingPlayers());
+            Assert.Equal(new[] { TransferInjector.Outcome.SquadFull, TransferInjector.Outcome.Done }, injector.TakeOutcomes());
+            Assert.Empty(injector.TakeOutcomes());
+        }
+
+        [Fact]
+        public void Request_FillsTheSlots_ThenReusesFinishedOnes()
+        {
+            var m = new FakeGameMemory();
+            var injector = new TransferInjector(m, new FakeCode(m));
+            for (int player = 0; player < TransferInjector.Slots; player++)
+                Assert.Equal(TransferInjector.RequestResult.Requested, injector.Request(2000 + player, Bremen, Munich, 0, true));
+            Assert.Equal(TransferInjector.RequestResult.QueueFull, injector.Request(3000, Bremen, Munich, 0, true));
+            Assert.Equal(TransferInjector.Slots, injector.PendingPlayers().Count);
+
+            // A finished slot whose outcome wasn't taken yet is used when no empty one is left.
+            uint stub = CallTarget(m, TransferCode.MarketCallSites[0]) - TransferInjector.CodeOffset;
+            uint third = stub + 2 * TransferInjector.SlotSize;
+            m.PutUInt32(third + TransferInjector.FlagOffset, 0);
+            m.PutUInt32(third + TransferInjector.OutcomeOffset, (uint)TransferInjector.Outcome.Done);
+            Assert.Equal(TransferInjector.RequestResult.Requested, injector.Request(3000, Bremen, Munich, 0, true));
+            Assert.Equal(3000u, m.ReadUInt32(third + TransferInjector.ArgumentsOffset));
+            Assert.Equal(0u, m.ReadUInt32(third + TransferInjector.OutcomeOffset));
+        }
+
+        [Fact]
+        public void Request_ReplacesTheStubOfAnEarlierTrainer()
+        {
+            var m = new FakeGameMemory();
+            var code = new FakeCode(m);
+            uint legacy = code.AllocateExecutable(0x200).Value;
+            m.Put(legacy, TransferInjector.LegacySignature);
+            foreach (uint site in TransferCode.MarketCallSites)
+                m.Put(site, Call(site, legacy + TransferInjector.LegacyCodeOffset));
+
+            var injector = new TransferInjector(m, code);
+            Assert.Equal(TransferInjector.RequestResult.Requested, injector.Request(1027, Bremen, Munich, 0, true));
+            uint stub = CallTarget(m, TransferCode.MarketCallSites[0]) - TransferInjector.CodeOffset;
+            Assert.Equal(TransferInjector.Signature, m.Read(stub, TransferInjector.Signature.Length));
+            Assert.Equal(stub + TransferInjector.CodeOffset, CallTarget(m, TransferCode.MarketCallSites[1]));
         }
 
         [Fact]
@@ -115,12 +160,12 @@ namespace A3_Trainer.Tests
             Assert.Equal(TransferInjector.RequestResult.HookFailed, injector.Request(1027, Bremen, Munich, 0, true));
             m.Put(TransferCode.MarketCallSites[1], 0x90, 0x90, 0x90, 0x90, 0x90);
             Assert.Equal(TransferInjector.RequestResult.HookFailed, injector.Request(1027, Bremen, Munich, 0, true));
-            Assert.Equal(1027, injector.PendingPlayer());   // the request before still waits
+            Assert.Equal(new[] { 1027 }, injector.PendingPlayers());   // the request before still waits
 
             var fresh = new FakeGameMemory();
             Assert.Equal(TransferInjector.RequestResult.HookFailed,
                 new TransferInjector(fresh, new FakeCode(fresh) { Refuse = true }).Request(1027, Bremen, Munich, 0, true));
-            Assert.Equal(TransferInjector.Outcome.None, new TransferInjector(fresh, new FakeCode(fresh)).TakeOutcome());
+            Assert.Empty(new TransferInjector(fresh, new FakeCode(fresh)).TakeOutcomes());
         }
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -143,14 +188,16 @@ namespace A3_Trainer.Tests
             {
                 Assert.True(this.process.OpenProcess(Process.GetCurrentProcess().Id));
                 this.Memory = new LiveGameMemory(this.process);
-                uint block = this.Memory.AllocateExecutable(0x3000).Value;
+                // The stub first, then the stand-ins behind it.
+                uint block = this.Memory.AllocateExecutable(TransferInjector.StubSize + 0x3000).Value;
                 this.Stub = block;
-                uint code = block + 0x400;
-                this.Record = block + 0x1000;
-                this.clubTable = block + 0x1100;
-                this.OldClub = block + 0x1200;
-                this.NewClub = block + 0x1C00;
-                this.Player = block + 0x2800;
+                uint rest = block + TransferInjector.StubSize;
+                uint code = rest;
+                this.Record = rest + 0x1000;
+                this.clubTable = rest + 0x1100;
+                this.OldClub = rest + 0x1200;
+                this.NewClub = rest + 0x1C00;
+                this.Player = rest + 0x2800;
 
                 this.Write(this.clubTable + 4, BitConverter.GetBytes(this.OldClub));
                 this.Write(this.clubTable + 8, BitConverter.GetBytes(this.NewClub));
@@ -194,11 +241,12 @@ namespace A3_Trainer.Tests
                     this.Write(club + TransferCode.Squad + (uint)i * 4, BitConverter.GetBytes(players[i]));
             }
 
-            internal void RequestMove(uint oldCountry = 1, uint newCountry = 2, bool immediate = true)
+            internal void RequestMove(uint oldCountry = 1, uint newCountry = 2, bool immediate = true, int slot = 0)
             {
+                uint at = this.Stub + (uint)(slot * TransferInjector.SlotSize);
                 uint[] args = { 1027, oldCountry, 9, newCountry, 7, 500000, immediate ? 1u : 0u };
-                this.Write(this.Stub + TransferInjector.ArgumentsOffset, args.SelectMany(BitConverter.GetBytes).ToArray());
-                this.Write(this.Stub + TransferInjector.FlagOffset, BitConverter.GetBytes(1u));
+                this.Write(at + TransferInjector.ArgumentsOffset, args.SelectMany(BitConverter.GetBytes).ToArray());
+                this.Write(at + TransferInjector.FlagOffset, BitConverter.GetBytes(1u));
             }
 
             internal void Run() => Marshal.GetDelegateForFunctionPointer<StubEntry>(new IntPtr(this.Stub + TransferInjector.CodeOffset))();
@@ -230,6 +278,20 @@ namespace A3_Trainer.Tests
             Assert.Equal(1u, game.Rec(Game.MoveCalls));
             Assert.Equal(2u, game.Rec(Game.MarketCalls));
             Assert.Equal(2u, game.Rec(Game.FetchClubCalls));
+        });
+
+        [Fact]
+        public void Stub_MakesEveryPendingMove_InOneDailyProcessing() => RunInGame(game =>
+        {
+            game.RequestMove(slot: 0);
+            game.RequestMove(slot: TransferInjector.Slots - 1);
+            game.Run();
+
+            Assert.Equal(2u, game.Rec(Game.MoveCalls));
+            Assert.Equal(1u, game.Rec(Game.MarketCalls));
+            uint last = game.Stub + (uint)((TransferInjector.Slots - 1) * TransferInjector.SlotSize);
+            Assert.Equal((uint)TransferInjector.Outcome.Done, game.U32(last + TransferInjector.OutcomeOffset));
+            Assert.Equal(0u, game.U32(last + TransferInjector.FlagOffset));
         });
 
         [Fact]

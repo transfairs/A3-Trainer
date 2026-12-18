@@ -41,6 +41,8 @@ namespace A3_Trainer
         private readonly ToolStripMenuItem speedMenu = new ToolStripMenuItem("Spielgeschwindigkeit");
         // The speed picked in the menu (per mille); set again whenever the game is attached.
         private int speed = GameSpeed.Normal;
+        private readonly SpeedKeys speedKeys = new SpeedKeys();
+        private readonly Timer speedKeysTimer = new Timer { Interval = 50 };
         private readonly Label waiting;
 
         private enum Page { Squad, Opponent, Amateurs, Other, Club, OtherClub, Manager }
@@ -106,7 +108,13 @@ namespace A3_Trainer
             this.gameSpeed = new GameSpeed(live, live);
             this.interviewItem.CheckedChanged += (s, e) => this.SwitchInterviewEffects(this.interviewItem.Checked);
             this.mechanicsTimer.Tick += (s, e) => this.TickMechanics();
-            this.Disposed += (s, e) => this.mechanicsTimer.Dispose();
+            this.speedKeysTimer.Tick += (s, e) => this.PollSpeedKeys();
+            this.speedKeysTimer.Start();
+            this.Disposed += (s, e) =>
+            {
+                this.mechanicsTimer.Dispose();
+                this.speedKeysTimer.Dispose();
+            };
             this.playerView.ClubChosen += this.OnClubChosen;
             this.clubView = new ClubView(this.memory, this.game);
             this.identityView = new IdentityView(this.memory, this.game);
@@ -226,8 +234,8 @@ namespace A3_Trainer
                     this.playerView.ShowClub(amateurs);
                     break;
                 case Page.Other:
-                    ClubKey other = this.OtherOrOwn(own.Value);
-                    this.ShowScreen(this.playerView, "Verein: " + this.game.ClubName(other));
+                    ClubKey other = this.OtherSquadOrOwn(own.Value);
+                    this.ShowScreen(this.playerView, this.SquadTitle(other));
                     this.playerView.ShowClub(other);
                     break;
                 default:
@@ -264,6 +272,19 @@ namespace A3_Trainer
         private ClubKey OtherOrOwn(ClubKey own) =>
             this.otherClub.HasValue && this.game.ClubAddress(this.otherClub.Value).HasValue ? this.otherClub.Value : own;
 
+        // The same for the player page, which also shows national teams.
+        private ClubKey OtherSquadOrOwn(ClubKey own) =>
+            this.otherClub.HasValue && this.otherClub.Value.IsNational && this.game.NationalAddress(this.otherClub.Value.Country).HasValue
+                ? this.otherClub.Value : this.OtherOrOwn(own);
+
+        private string SquadTitle(ClubKey squad)
+        {
+            if (!squad.IsNational)
+                return "Verein: " + this.game.ClubName(squad);
+            List<string> countries = this.game.ReadCountryNames();
+            return "Nationalmannschaft: " + (squad.Country < countries.Count ? countries[squad.Country] : squad.Country.ToString());
+        }
+
         // The club page's tabs all show the same club.
         private void ShowClubPage(ClubKey club)
         {
@@ -298,7 +319,7 @@ namespace A3_Trainer
         {
             this.page = Page.Other;
             this.otherClub = club;
-            this.ShowScreen(this.playerView, "Verein: " + this.game.ClubName(club));
+            this.ShowScreen(this.playerView, this.SquadTitle(club));
             this.RecordNavigation(this.HistoryKey(Page.Other), this.Restorer(Page.Other));
         }
 
@@ -372,6 +393,15 @@ namespace A3_Trainer
                 this.speed = GameSpeed.Normal;
             }
             this.CheckSpeed();
+        }
+
+        // The shortcuts in the game change the speed like the menu does.
+        private void PollSpeedKeys()
+        {
+            Process game = this.memory.mProc.Process;
+            int? rate = game == null ? null : this.speedKeys.Poll(game.Id, this.speed);
+            if (rate.HasValue && rate.Value != this.speed)
+                this.SetSpeed(rate.Value);
         }
 
         private void CheckSpeed()

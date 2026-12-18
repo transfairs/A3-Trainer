@@ -60,13 +60,15 @@ cup and European goals, penalties and free kicks, substitute goals and appearanc
 team of the day, caps, yellow, yellow-red and red cards per competition, a ban in weeks and the European ban.
 For the whole team, condition and freshness can be set at once or frozen: the trainer then writes
 them back every second for the club it was switched on for.
+National teams: each country's club choice starts with `Nationalmannschaft`, which lists the national squad; its
+players are edited like any other, and condition and freshness can be set or frozen for the whole national team.
 Youth players are part of their club's squad and are edited like any player; the list shows them in green and
 `Daten 1` names their team (A-, B- or C-Jugend). `Spieler → Amateure` opens the own club's amateur team, a club of its
 own in the game. A player can be put on the transfer list or taken off it (tab `Wechsel`, saved with the player); the
 game then offers him for sale as with its own listings.
-**Transfers** (tab `Wechsel`): move a player to any club for a fee, right away or at the season end. The game
-makes the move at the next daily processing with its own transfer function (squads, line-up, money, contract
-at the new club, news); loans aren't supported yet.
+**Transfers** (tab `Wechsel`): move a player to any club for a fee (in million DM), right away or at the season end.
+The game makes the move at the next daily processing with its own transfer function (squads, line-up, money, contract
+at the new club, news); up to 8 moves can wait for it. Loans aren't supported yet.
 
 **Club** (`Verein → Eigener Verein` for the selected manager's club, `Verein → Anderer Verein` or the country and club
 choice above the tabs for any other club; all tabs follow the club picked): name, short name and city, wealth at the start of the season (determines the bank balance), season income from the advertising boards and the outfitter, club image,
@@ -118,7 +120,9 @@ whose turn it is; with two or more, the `Trainer` menu lists them to look at ano
 " [Fans -5, Vorstand -2]" (public, media, fans, board, reporter, team, a player).
 `Spielgeschwindigkeit` runs the game from 0.1 to 4 times its normal speed, for the menus, the match ticker and the
 3D match alike (the trainer redirects the game's clock `timeGetTime` in anstoss3.exe and activesim.dll; videos and
-sound keep the real clock). A speed picked before the game runs is set once it is attached.
+sound keep the real clock). A speed picked before the game runs is set once it is attached. While the game is in
+front, Ctrl + Plus / Ctrl + Minus step to the next faster / slower speed and Ctrl + 0 goes back to normal (main
+keyboard or numpad; the trainer has to be running).
 
 **Navigation**: the arrows at the left of the menu (or Alt+← / Alt+→) go back and forward through the pages shown.
 
@@ -163,8 +167,8 @@ Leave the `X` in place: removing it deletes the player entries again.
 - Loaded clubs (own club, next opponent) have working copies too (6 slots from `0x00A6AB10`); club
   values are written to both as well.
 - Transfers: `Controller/TransferInjector.cs` places a small stub in the game process and redirects the two
-  calls of the daily transfer market to it. With a request pending, the stub fetches both clubs and the player,
-  lets the game build the new contract and calls its transfer function, then continues with the market. The
+  calls of the daily transfer market to it. For each of up to 8 pending requests, the stub fetches both clubs and
+  the player, lets the game build the new contract and calls its transfer function, then continues with the market. The
   redirects live in the running process only.
 - All addresses and field meanings are in `Controller/A3Addresses.cs`.
 

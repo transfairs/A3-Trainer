@@ -60,16 +60,16 @@ namespace A3_Trainer.Tests
 
                 TestHelpers.Click(request);
                 Assert.Equal("Der Spieler spielt schon bei diesem Verein.", Status(view));
-                Assert.Null(transfers.PendingPlayer());
+                Assert.Empty(transfers.PendingPlayers());
 
                 club.SelectedIndex = 1;
-                TestHelpers.Get<NumericUpDown>(view, "transferFee").Value = 500;
+                TestHelpers.Get<NumericUpDown>(view, "transferFee").Value = 28.5m;      // Mio. DM
                 TestHelpers.Get<CheckBox>(view, "transferNow").Checked = false;
                 TestHelpers.Click(request);
                 Assert.Equal("Wechsel zu Hamburger FC angefordert, er geschieht beim nächsten Tagesabschluss.", Status(view));
-                Assert.Equal(1041, transfers.PendingPlayer());
+                Assert.Equal(new[] { 1041 }, transfers.PendingPlayers());
                 uint stub = transfers.EnsureInstalled().Value;
-                Assert.Equal(new uint[] { 1041, 14, 1, 14, 10, 500000, 0 },
+                Assert.Equal(new uint[] { 1041, 14, 1, 14, 10, 28500000, 0 },
                     Enumerable.Range(0, 7).Select(i => m.ReadUInt32(stub + TransferInjector.ArgumentsOffset + (uint)i * 4)).ToArray());
 
                 // The target stays picked for the next player; the request shows only at its player.
@@ -83,8 +83,8 @@ namespace A3_Trainer.Tests
                 m.PutUInt32(stub + TransferInjector.FlagOffset, 0);
                 m.PutUInt32(stub + TransferInjector.OutcomeOffset, (uint)TransferInjector.Outcome.Done);
                 TestHelpers.Click(TestHelpers.Get<Button>(view, "reload"));
-                Assert.Equal("Der letzte angeforderte Wechsel wurde ausgeführt.", Status(view));
-                Assert.Equal(TransferInjector.Outcome.None, transfers.TakeOutcome());
+                Assert.Equal("Ein angeforderter Wechsel wurde ausgeführt.", Status(view));
+                Assert.Empty(transfers.TakeOutcomes());
             }
         });
 
@@ -103,8 +103,8 @@ namespace A3_Trainer.Tests
 
                 foreach (var outcome in new[]
                 {
-                    (TransferInjector.Outcome.NotInClub, "Der letzte angeforderte Wechsel fiel aus: Der Spieler war nicht mehr beim alten Verein."),
-                    (TransferInjector.Outcome.SquadFull, "Der letzte angeforderte Wechsel fiel aus: Der neue Verein hatte schon 35 Spieler."),
+                    (TransferInjector.Outcome.NotInClub, "Ein Wechsel fiel aus: Der Spieler war nicht mehr beim alten Verein."),
+                    (TransferInjector.Outcome.SquadFull, "Ein Wechsel fiel aus: Der neue Verein hatte schon 35 Spieler."),
                 })
                 {
                     m.PutUInt32(stub + TransferInjector.FlagOffset, 0);
@@ -112,6 +112,27 @@ namespace A3_Trainer.Tests
                     TestHelpers.Click(TestHelpers.Get<Button>(view, "reload"));
                     Assert.Equal(outcome.Item2, Status(view));
                 }
+
+                // Several outcomes at once are counted.
+                for (int slot = 0; slot < 5; slot++)
+                {
+                    uint at = stub + (uint)(slot * TransferInjector.SlotSize);
+                    m.PutUInt32(at + TransferInjector.FlagOffset, 0);
+                    m.PutUInt32(at + TransferInjector.OutcomeOffset, (uint)(slot < 2 ? TransferInjector.Outcome.Done : slot < 4 ? TransferInjector.Outcome.NotInClub : TransferInjector.Outcome.SquadFull));
+                }
+                TestHelpers.Click(TestHelpers.Get<Button>(view, "reload"));
+                Assert.Equal("2 angeforderte Wechsel wurden ausgeführt. 2 Wechsel fielen aus: Der Spieler war nicht mehr beim alten Verein. "
+                    + "Ein Wechsel fiel aus: Der neue Verein hatte schon 35 Spieler.", Status(view));
+
+                // All slots waiting.
+                for (int slot = 0; slot < TransferInjector.Slots; slot++)
+                {
+                    uint at = stub + (uint)(slot * TransferInjector.SlotSize);
+                    m.PutUInt32(at + TransferInjector.FlagOffset, 1);
+                    m.PutUInt32(at + TransferInjector.ArgumentsOffset, 5000);
+                }
+                TestHelpers.Click(TestHelpers.Get<Button>(view, "transferRequest"));
+                Assert.Equal("Es warten schon 8 Wechsel auf den nächsten Tagesabschluss.", Status(view));
 
                 foreach (uint site in TransferCode.MarketCallSites)
                     m.Put(site, 0x90, 0x90, 0x90, 0x90, 0x90);
@@ -140,7 +161,7 @@ namespace A3_Trainer.Tests
                 club.SelectedIndex = 1;
                 TestHelpers.Get<ProcessMemory>(view, "memory").mProc.Process = null;
                 TestHelpers.ExpectDialog("Error", () => TestHelpers.Click(TestHelpers.Get<Button>(view, "transferRequest")));
-                Assert.Null(transfers.PendingPlayer());
+                Assert.Empty(transfers.PendingPlayers());
             }
         });
     }

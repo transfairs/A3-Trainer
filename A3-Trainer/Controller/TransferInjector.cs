@@ -14,15 +14,15 @@ namespace A3_Trainer.Controller
     /// </summary>
     /// <remarks>
     /// A stub is placed in the game process and both calls of the day's transfer market
-    /// (TransferCode.MarketCallSites) are redirected to it. With a request pending it fetches both
-    /// clubs and the player as FUN_0076D021 does, lets the game build the new club's contract, moves
-    /// the player and then jumps on to the original market; without one it only jumps on. It refuses
-    /// the move if the player isn't in the old club's squad any more or the new squad is full, and
-    /// leaves the outcome for the trainer. The redirects live in the running process only.
+    /// (TransferCode.MarketCallSites) are redirected to it. It holds up to <see cref="Slots"/> requests.
+    /// For each pending one it fetches both clubs and the player as FUN_0076D021 does, lets the game
+    /// build the new club's contract and moves the player; then it jumps on to the original market. It
+    /// refuses a move if the player isn't in the old club's squad any more or the new squad is full, and
+    /// leaves each outcome in its slot for the trainer. The redirects live in the running process only.
     ///
-    /// Stub layout: +0x00 signature, +0x08 request flag, +0x0C outcome, +0x10 arguments (each a dword:
-    /// player, old country, old number, new country, new number, fee, immediate), +0x30 contract,
-    /// +0x50 code.
+    /// Stub layout: +0x00 signature, +0x08 the request slots, each <see cref="SlotSize"/> bytes: +0x00
+    /// request flag, +0x04 outcome, +0x08 arguments (each a dword: player, old country, old number, new
+    /// country, new number, fee, immediate); then +0x130 contract, +0x150 code.
     /// </remarks>
     internal sealed class TransferInjector
     {
@@ -34,7 +34,9 @@ namespace A3_Trainer.Controller
             /// <summary>The target is the player's current club.</summary>
             SameClub,
             /// <summary>The redirects couldn't be set up (unexpected code at a call site, or no memory).</summary>
-            HookFailed
+            HookFailed,
+            /// <summary>Every request slot holds a move that hasn't been made yet.</summary>
+            QueueFull
         }
 
         /// <summary>What the stub did with the last request, as left in the game process.</summary>
@@ -73,13 +75,19 @@ namespace A3_Trainer.Controller
         };
 
         /// <summary>Marks the start of an installed stub, so a trainer started later finds it again.</summary>
-        internal static readonly byte[] Signature = Encoding.ASCII.GetBytes("A3XFER01");
+        internal static readonly byte[] Signature = Encoding.ASCII.GetBytes("A3XFER02");
+        // The stub of earlier trainers (one request, code at +0x50); a call going there is moved to the new stub.
+        internal static readonly byte[] LegacySignature = Encoding.ASCII.GetBytes("A3XFER01");
+        internal const int LegacyCodeOffset = 0x50;
+        // The first slot's fields; slot i is SlotSize * i further on.
         internal const int FlagOffset = 0x08;
         internal const int OutcomeOffset = 0x0C;
         internal const int ArgumentsOffset = 0x10;
-        internal const int ContractOffset = 0x30;
-        internal const int CodeOffset = 0x50;
-        internal const int StubSize = 0x200;
+        internal const int Slots = 8;
+        internal const int SlotSize = 0x24;
+        internal const int ContractOffset = 0x130;
+        internal const int CodeOffset = 0x150;
+        internal const int StubSize = 0x1000;
 
         // Argument slots (dwords from ArgumentsOffset).
         internal const int ArgPlayer = 0, ArgOldCountry = 1, ArgOldNumber = 2, ArgNewCountry = 3, ArgNewNumber = 4, ArgFee = 5, ArgImmediate = 6;
@@ -105,9 +113,14 @@ namespace A3_Trainer.Controller
         {
             if (from.Equals(to))
                 return RequestResult.SameClub;
-            uint? stub = this.EnsureInstalled();
-            if (!stub.HasValue)
+            uint? installed = this.EnsureInstalled();
+            if (!installed.HasValue)
                 return RequestResult.HookFailed;
+            int? slot = this.FreeSlot(installed.Value, player);
+            if (!slot.HasValue)
+                return RequestResult.QueueFull;
+            // The slot's fields, addressed like the first slot's.
+            uint? stub = installed.Value + (uint)(slot.Value * SlotSize);
 
             uint[] arguments = { (uint)player, (uint)from.Country, (uint)from.Number, (uint)to.Country, (uint)to.Number, (uint)fee, immediate ? 1u : 0u };
             // Flag cleared first so the stub can't pick up half-written arguments of a replaced request.
@@ -119,28 +132,73 @@ namespace A3_Trainer.Controller
             return RequestResult.Requested;
         }
 
-        /// <summary>The player of a requested move that hasn't been made yet, or null.</summary>
-        internal int? PendingPlayer()
+        // The slot for a new request of the player: the one already holding a pending move of his (replaced), else an
+        // empty one, else one whose outcome hasn't been taken yet; null if all hold pending moves.
+        private int? FreeSlot(uint stub, int player)
         {
-            uint? stub = this.FindInstalledStub();
-            byte[] flag = stub.HasValue ? this.memory.Read(stub.Value + FlagOffset, 1) : null;
-            if (flag == null || flag[0] == 0)
-                return null;
-            byte[] player = this.memory.Read(stub.Value + ArgumentsOffset + ArgPlayer * 4, 4);
-            return player == null ? (int?)null : BitConverter.ToInt32(player, 0);
+            int? empty = null, finished = null;
+            for (int slot = 0; slot < Slots; slot++)
+            {
+                SlotState state = this.ReadSlot(stub, slot);
+                if (state.Pending && state.Player == player)
+                    return slot;
+                if (!state.Pending && state.Outcome == 0 && !empty.HasValue)
+                    empty = slot;
+                if (!state.Pending && !finished.HasValue)
+                    finished = slot;
+            }
+            return empty ?? finished;
         }
 
-        /// <summary>Returns what the last request came to and clears it, so each outcome is reported once.</summary>
-        internal Outcome TakeOutcome()
+        private struct SlotState
         {
+            internal bool Pending;
+            internal uint Outcome;
+            internal int Player;
+        }
+
+        private SlotState ReadSlot(uint stub, int slot)
+        {
+            byte[] data = this.memory.Read(stub + FlagOffset + (uint)(slot * SlotSize), SlotSize);
+            return data == null ? new SlotState() : new SlotState
+            {
+                Pending = data[0] != 0,
+                Outcome = BitConverter.ToUInt32(data, OutcomeOffset - FlagOffset),
+                Player = BitConverter.ToInt32(data, ArgumentsOffset - FlagOffset + ArgPlayer * 4),
+            };
+        }
+
+        /// <summary>The players of requested moves that haven't been made yet, in slot order.</summary>
+        internal List<int> PendingPlayers()
+        {
+            var players = new List<int>();
             uint? stub = this.FindInstalledStub();
-            if (!stub.HasValue || this.PendingPlayer().HasValue)
-                return Outcome.None;
-            byte[] outcome = this.memory.Read(stub.Value + OutcomeOffset, 4);
-            if (outcome == null || BitConverter.ToUInt32(outcome, 0) == 0)
-                return Outcome.None;
-            this.memory.Write(stub.Value + OutcomeOffset, BitConverter.GetBytes(0u));
-            return (Outcome)BitConverter.ToUInt32(outcome, 0);
+            for (int slot = 0; stub.HasValue && slot < Slots; slot++)
+            {
+                SlotState state = this.ReadSlot(stub.Value, slot);
+                if (state.Pending)
+                    players.Add(state.Player);
+            }
+            return players;
+        }
+
+        /// <summary>Whether a move of <paramref name="player"/> is requested and not made yet.</summary>
+        internal bool IsPending(int player) => this.PendingPlayers().Contains(player);
+
+        /// <summary>Returns what the finished requests came to and clears them, so each outcome is reported once.</summary>
+        internal List<Outcome> TakeOutcomes()
+        {
+            var outcomes = new List<Outcome>();
+            uint? stub = this.FindInstalledStub();
+            for (int slot = 0; stub.HasValue && slot < Slots; slot++)
+            {
+                SlotState state = this.ReadSlot(stub.Value, slot);
+                if (state.Pending || state.Outcome == 0)
+                    continue;
+                this.memory.Write(stub.Value + OutcomeOffset + (uint)(slot * SlotSize), BitConverter.GetBytes(0u));
+                outcomes.Add((Outcome)state.Outcome);
+            }
+            return outcomes;
         }
 
         /// <summary>Returns the installed stub, installing it (or finishing a partial install) first; null if a call site isn't as expected.</summary>
@@ -150,9 +208,10 @@ namespace A3_Trainer.Controller
             if (callTargets.Any(t => !t.HasValue))
                 return null;
 
-            // Every site must go either to the original function or into one and the same stub of ours.
+            // Every site must go to the original function, into an earlier trainer's stub (replaced), or into one
+            // and the same stub of ours.
             uint? stub = null;
-            foreach (uint target in callTargets.Select(t => t.Value).Where(t => t != this.targets.Market))
+            foreach (uint target in callTargets.Select(t => t.Value).Where(t => t != this.targets.Market && !this.IsLegacy(t)))
             {
                 uint? found = this.StubAt(target - CodeOffset);
                 if (!found.HasValue || (stub.HasValue && stub != found))
@@ -170,7 +229,7 @@ namespace A3_Trainer.Controller
 
             for (int i = 0; i < callTargets.Length; i++)
             {
-                if (callTargets[i].Value == this.targets.Market && !this.Redirect(this.targets.MarketCallSites[i], stub.Value + CodeOffset))
+                if ((callTargets[i].Value == this.targets.Market || this.IsLegacy(callTargets[i].Value)) && !this.Redirect(this.targets.MarketCallSites[i], stub.Value + CodeOffset))
                     return null;
             }
             return stub;
@@ -200,6 +259,12 @@ namespace A3_Trainer.Controller
             return unchecked((uint)(callSite + 5 + BitConverter.ToInt32(call, 1)));
         }
 
+        private bool IsLegacy(uint target)
+        {
+            byte[] signature = this.memory.Read(target - LegacyCodeOffset, LegacySignature.Length);
+            return signature != null && signature.SequenceEqual(LegacySignature);
+        }
+
         // Accepts a redirected call only if it lands in our own stub (signature check), never in some other tool's patch.
         private uint? StubAt(uint stub)
         {
@@ -213,70 +278,77 @@ namespace A3_Trainer.Controller
             byte[] stub = new byte[StubSize];
             Array.Copy(Signature, stub, Signature.Length);
 
-            uint flag = stubBase + FlagOffset;
-            uint outcome = stubBase + OutcomeOffset;
             uint contract = stubBase + ContractOffset;
-            uint Arg(int slot) => stubBase + ArgumentsOffset + (uint)slot * 4;
-
             X86 c = new X86();
-            c.Op(0x80, 0x3D).U32(flag).Op(0x00);                      // cmp byte [flag], 0
-            c.Jcc(0x84, "done");                                      // je done
-            c.Op(0x60);                                               // pushad
-            c.Op(0xC6, 0x05).U32(flag).Op(0x00);                      // mov byte [flag], 0
-            c.Op(0xC7, 0x05).U32(outcome).U32((uint)Outcome.NotInClub);
 
-            // esi = old club, edi = new club (FUN_0063DD1C(country, number, 0xFFFF))
-            c.Op(0x68).U32(0xFFFF).Op(0xFF, 0x35).U32(Arg(ArgOldNumber)).Op(0xFF, 0x35).U32(Arg(ArgOldCountry));
-            c.Call(t.FetchClub, 3).Op(0x89, 0xC6);                    // mov esi, eax
-            c.Op(0x68).U32(0xFFFF).Op(0xFF, 0x35).U32(Arg(ArgNewNumber)).Op(0xFF, 0x35).U32(Arg(ArgNewCountry));
-            c.Call(t.FetchClub, 3).Op(0x89, 0xC7);                    // mov edi, eax
-            c.Op(0x85, 0xF6).Jcc(0x84, "releaseClubs");               // test esi, esi; je releaseClubs
-            c.Op(0x85, 0xFF).Jcc(0x84, "releaseClubs");               // test edi, edi; je releaseClubs
+            // The same move code for every slot, one after the other; the labels carry the slot number.
+            for (int n = 0; n < Slots; n++)
+            {
+                uint slotBase = stubBase + (uint)(n * SlotSize);
+                uint flag = slotBase + FlagOffset;
+                uint outcome = slotBase + OutcomeOffset;
+                uint Arg(int slot) => slotBase + ArgumentsOffset + (uint)slot * 4;
 
-            // Is the player in the old club's squad? (ebx = found)
-            c.Op(0x0F, 0xBF, 0x8E).U32(TransferCode.SquadCount);      // movsx ecx, word [esi+count]
-            c.Op(0x8B, 0x15).U32(Arg(ArgPlayer));                     // mov edx, [player]
-            c.Op(0x31, 0xDB);                                         // xor ebx, ebx
-            c.Label("search").Op(0x85, 0xC9);                         // test ecx, ecx
-            c.Jcc(0x8E, "searched");                                  // jle searched
-            c.Op(0x49);                                               // dec ecx
-            c.Op(0x8B, 0x84, 0x8E).U32(TransferCode.Squad);           // mov eax, [esi+ecx*4+squad]
-            c.Op(0x66, 0x39, 0x10);                                   // cmp [eax], dx
-            c.Jcc(0x85, "search");                                    // jne search
-            c.Op(0x43);                                               // inc ebx
-            c.Label("searched").Op(0x85, 0xDB);                       // test ebx, ebx
-            c.Jcc(0x84, "releaseClubs");                              // je releaseClubs
-            c.Op(0xC7, 0x05).U32(outcome).U32((uint)Outcome.SquadFull);
-            c.Op(0x66, 0x81, 0xBF).U32(TransferCode.SquadCount).U16((ushort)TransferCode.SquadCapacity); // cmp word [edi+count], capacity
-            c.Jcc(0x8D, "releaseClubs");                              // jge releaseClubs
+                c.Op(0x80, 0x3D).U32(flag).Op(0x00);                          // cmp byte [flag], 0
+                c.Jcc(0x84, "done" + n);                                      // je done
+                c.Op(0x60);                                                   // pushad
+                c.Op(0xC6, 0x05).U32(flag).Op(0x00);                          // mov byte [flag], 0
+                c.Op(0xC7, 0x05).U32(outcome).U32((uint)Outcome.NotInClub);
 
-            // ebx = player (FUN_00636459(number)); the contract built by the game for the new club
-            c.Op(0xFF, 0x35).U32(Arg(ArgPlayer)).Call(t.FetchPlayer, 1).Op(0x89, 0xC3);
-            c.Op(0x31, 0xC0);                                         // xor eax, eax
-            for (uint i = 0; i < TransferCode.ContractSize; i += 4)
-                c.Op(0xA3).U32(contract + i);                         // mov [contract+i], eax
-            c.Op(0x57, 0x53, 0x68).U32(contract);                     // push edi; push ebx; push contract
-            c.Call(t.BuildContract, 3);
-            c.Op(0x80, 0x3D).U32(contract + TransferCode.ContractYears).Op(0x02); // cmp byte [years], 2
-            c.Jcc(0x8D, "yearsOk");                                   // jge yearsOk
-            c.Op(0xC6, 0x05).U32(contract + TransferCode.ContractYears).Op(0x02);
-            c.Label("yearsOk");
+                // esi = old club, edi = new club (FUN_0063DD1C(country, number, 0xFFFF))
+                c.Op(0x68).U32(0xFFFF).Op(0xFF, 0x35).U32(Arg(ArgOldNumber)).Op(0xFF, 0x35).U32(Arg(ArgOldCountry));
+                c.Call(t.FetchClub, 3).Op(0x89, 0xC6);                        // mov esi, eax
+                c.Op(0x68).U32(0xFFFF).Op(0xFF, 0x35).U32(Arg(ArgNewNumber)).Op(0xFF, 0x35).U32(Arg(ArgNewCountry));
+                c.Call(t.FetchClub, 3).Op(0x89, 0xC7);                        // mov edi, eax
+                c.Op(0x85, 0xF6).Jcc(0x84, "releaseClubs" + n);               // test esi, esi; je releaseClubs
+                c.Op(0x85, 0xFF).Jcc(0x84, "releaseClubs" + n);               // test edi, edi; je releaseClubs
 
-            // FUN_0070CA69(player, new, old, fee, &contract, immediate)
-            c.Op(0xFF, 0x35).U32(Arg(ArgImmediate)).Op(0x68).U32(contract);
-            c.Op(0xFF, 0x35).U32(Arg(ArgFee)).Op(0x56, 0x57, 0x53);
-            c.Call(t.Move, 6);
-            c.Op(0xC7, 0x05).U32(outcome).U32((uint)Outcome.Done);
-            c.Op(0x53).Call(t.ReleasePlayer, 1);                      // FUN_006364CF(player)
+                // Is the player in the old club's squad? (ebx = found)
+                c.Op(0x0F, 0xBF, 0x8E).U32(TransferCode.SquadCount);          // movsx ecx, word [esi+count]
+                c.Op(0x8B, 0x15).U32(Arg(ArgPlayer));                         // mov edx, [player]
+                c.Op(0x31, 0xDB);                                             // xor ebx, ebx
+                c.Label("search" + n).Op(0x85, 0xC9);                         // test ecx, ecx
+                c.Jcc(0x8E, "searched" + n);                                  // jle searched
+                c.Op(0x49);                                                   // dec ecx
+                c.Op(0x8B, 0x84, 0x8E).U32(TransferCode.Squad);               // mov eax, [esi+ecx*4+squad]
+                c.Op(0x66, 0x39, 0x10);                                       // cmp [eax], dx
+                c.Jcc(0x85, "search" + n);                                    // jne search
+                c.Op(0x43);                                                   // inc ebx
+                c.Label("searched" + n).Op(0x85, 0xDB);                       // test ebx, ebx
+                c.Jcc(0x84, "releaseClubs" + n);                              // je releaseClubs
+                c.Op(0xC7, 0x05).U32(outcome).U32((uint)Outcome.SquadFull);
+                c.Op(0x66, 0x81, 0xBF).U32(TransferCode.SquadCount).U16((ushort)TransferCode.SquadCapacity); // cmp word [edi+count], capacity
+                c.Jcc(0x8D, "releaseClubs" + n);                              // jge releaseClubs
 
-            c.Label("releaseClubs");
-            c.Op(0x85, 0xFF).Jcc(0x84, "oldClub");                    // test edi, edi; je oldClub
-            c.Op(0x57).Call(t.ReleaseClub, 1);                        // FUN_0063DF96(new)
-            c.Label("oldClub");
-            c.Op(0x85, 0xF6).Jcc(0x84, "restore");                    // test esi, esi; je restore
-            c.Op(0x56).Call(t.ReleaseClub, 1);                        // FUN_0063DF96(old)
-            c.Label("restore").Op(0x61);                              // popad
-            c.Label("done").Op(0xB8).U32(t.Market).Op(0xFF, 0xE0);    // mov eax, market; jmp eax
+                // ebx = player (FUN_00636459(number)); the contract built by the game for the new club
+                c.Op(0xFF, 0x35).U32(Arg(ArgPlayer)).Call(t.FetchPlayer, 1).Op(0x89, 0xC3);
+                c.Op(0x31, 0xC0);                                             // xor eax, eax
+                for (uint i = 0; i < TransferCode.ContractSize; i += 4)
+                    c.Op(0xA3).U32(contract + i);                             // mov [contract+i], eax
+                c.Op(0x57, 0x53, 0x68).U32(contract);                         // push edi; push ebx; push contract
+                c.Call(t.BuildContract, 3);
+                c.Op(0x80, 0x3D).U32(contract + TransferCode.ContractYears).Op(0x02); // cmp byte [years], 2
+                c.Jcc(0x8D, "yearsOk" + n);                                   // jge yearsOk
+                c.Op(0xC6, 0x05).U32(contract + TransferCode.ContractYears).Op(0x02);
+                c.Label("yearsOk" + n);
+
+                // FUN_0070CA69(player, new, old, fee, &contract, immediate)
+                c.Op(0xFF, 0x35).U32(Arg(ArgImmediate)).Op(0x68).U32(contract);
+                c.Op(0xFF, 0x35).U32(Arg(ArgFee)).Op(0x56, 0x57, 0x53);
+                c.Call(t.Move, 6);
+                c.Op(0xC7, 0x05).U32(outcome).U32((uint)Outcome.Done);
+                c.Op(0x53).Call(t.ReleasePlayer, 1);                          // FUN_006364CF(player)
+
+                c.Label("releaseClubs" + n);
+                c.Op(0x85, 0xFF).Jcc(0x84, "oldClub" + n);                    // test edi, edi; je oldClub
+                c.Op(0x57).Call(t.ReleaseClub, 1);                            // FUN_0063DF96(new)
+                c.Label("oldClub" + n);
+                c.Op(0x85, 0xF6).Jcc(0x84, "restore" + n);                    // test esi, esi; je restore
+                c.Op(0x56).Call(t.ReleaseClub, 1);                            // FUN_0063DF96(old)
+                c.Label("restore" + n).Op(0x61);                              // popad
+                c.Label("done" + n);
+            }
+            c.Op(0xB8).U32(t.Market).Op(0xFF, 0xE0);                          // mov eax, market; jmp eax
             byte[] code = c.Build();
 
             if (CodeOffset + code.Length > StubSize)

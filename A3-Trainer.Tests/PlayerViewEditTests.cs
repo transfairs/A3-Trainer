@@ -449,7 +449,7 @@ namespace A3_Trainer.Tests
             {
                 Select(view, Defender);
                 RadioButton[] types = Field<RadioButton[]>(view, "hairTypeRadios");
-                Assert.Equal("Sonderfrisur", types[4].Text);
+                Assert.Equal("lang (3D)", types[4].Text);
                 Assert.True(types[4].Checked);
 
                 types[0].Checked = true;

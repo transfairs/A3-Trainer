@@ -127,6 +127,7 @@
               <dt>Amateure</dt><dd>Die Amateurmannschaft Ihres Vereins, im Spiel ein eigener Verein wie „1.FV München (A)“. Menü: <span class="menu-path">Spieler → Amateure</span>.</dd>
               <dt>Jugendspieler</dt><dd>Gehören zum Kader ihres Vereins und lassen sich wie alle Spieler bearbeiten. Die Liste zeigt sie in Grün, „Daten 1“ nennt ihre Mannschaft (A-, B- oder C-Jugend).</dd>
               <dt>Jeder andere Verein</dt><dd>Über der Spielerliste wählen Sie Land und Verein aus; die Liste zeigt dann dessen Kader. Menü: <span class="menu-path">Spieler → Anderer Verein</span> öffnet den zuletzt gewählten Verein.</dd>
+              <dt>Nationalmannschaft</dt><dd>Bei jedem Land steht in der Vereinsauswahl ganz oben die „Nationalmannschaft“. Die Liste zeigt dann den aktuellen Kader der Nationalmannschaft. Die Spieler lassen sich bearbeiten wie alle anderen, und Kondition und Frische gelten mit „Für alle setzen“ oder „Einfrieren“ für die ganze Nationalmannschaft.</dd>
             </dl>
           </fieldset>
 
@@ -164,7 +165,7 @@
               <dt>Nationalspieler</dt><dd>Hat schon für sein Land gespielt und kann deshalb nicht mehr eingebürgert werden.</dd>
               <dt>Aus Nationalmannschaft zurückgetreten</dt><dd>Wird nicht mehr in eine Nationalmannschaft berufen und nicht eingebürgert.</dd>
               <dt>Als Kapitän zurückgetreten</dt><dd>Will das Kapitänsamt nicht mehr übernehmen.</dd>
-              <dt>Hautfarbe, Haartyp, Bart, Haarfarbe</dt><dd>Das Aussehen für das Porträt in der Spielerinfo und die Spielfigur in der 3D-Spielszene. „Sonderfrisur“ gibt der Spielfigur eine Frisur, die sonst niemand bekommt („extrem kurz“ und „kurz“ sehen in der 3D-Szene gleich aus); das Porträt in der Spielerinfo zeigt dann allerdings ein falsches Gesicht, bei der Hautfarbe „asiatisch“ ist sie deshalb gesperrt. Beim Bart sind mehrere Häkchen möglich; zu sehen ist er im Spiel nicht.</dd>
+              <dt>Hautfarbe, Haartyp, Bart, Haarfarbe</dt><dd>Das Aussehen für das Porträt in der Spielerinfo und die Spielfigur in der 3D-Spielszene. Die Haartypen sind nach dem Porträt benannt. In der 3D-Szene wirkt jede Frisur eine Stufe kürzer: „kurz“ sieht dort aus wie „extrem kurz“, „Wuschelkopf“ wie „kurz“ und „lang“ wie „Wuschelkopf“. Lange Haare in der 3D-Szene gibt es nur mit „lang (3D)“, den das Spiel selbst manchen neuen Spielern gibt. Das Porträt zeigt dann aber ein falsches Gesicht, nämlich das der nächsten Hautfarbe mit extrem kurzen Haaren. Bei der Hautfarbe „asiatisch“ ist „lang (3D)“ deshalb gesperrt. Beim Bart sind mehrere Häkchen möglich; zu sehen ist er im Spiel nicht.</dd>
             </dl>
           </fieldset>
         </div>
@@ -250,12 +251,12 @@
         <div class="subpanel" data-sub="wechsel">
           <fieldset class="groupbox">
             <legend>Registerkarte „Wechsel“</legend>
-            <p>Schickt den Spieler zu einem anderen Verein. Das geht in beide Richtungen: einen eigenen Spieler abgeben oder über die Vereinsauswahl über der Liste einen Spieler eines anderen Vereins wählen und den eigenen Verein als Ziel nehmen. Der Wechsel läuft ab wie jeder andere im Spiel, mit Ablöse und Meldung; bei einem Neuzugang im eigenen Verein fragt das Spiel wie gewohnt nach der Rückennummer.</p>
+            <p>Schickt den Spieler zu einem anderen Verein. Das geht in beide Richtungen: einen eigenen Spieler abgeben oder über die Vereinsauswahl über der Liste einen Spieler eines anderen Vereins wählen und den eigenen Verein als Ziel nehmen. Der Wechsel läuft ab wie jeder andere im Spiel, mit Ablöse und den Meldungen, die das Spiel auch zu seinen eigenen Wechseln bringt; bei einem Neuzugang im eigenen Verein fragt das Spiel wie gewohnt nach der Rückennummer.</p>
             <dl class="field-list">
-              <dt>Land, Neuer Verein</dt><dd>Der Verein, zu dem der Spieler wechselt. Die Auswahl bleibt für den nächsten Spieler stehen.</dd>
-              <dt>Ablöse</dt><dd>In 1.000 DM. Der neue Verein zahlt sie an den alten.</dd>
+              <dt>Land, Neuer Verein</dt><dd>Der Verein, zu dem der Spieler wechselt, alphabetisch sortiert. Die Auswahl bleibt für den nächsten Spieler stehen.</dd>
+              <dt>Ablöse</dt><dd>In Millionen DM, zum Beispiel 28,5. Der neue Verein zahlt sie an den alten.</dd>
               <dt>sofort</dt><dd>Der Spieler wechselt gleich. Ohne Haken trägt das Spiel den Wechsel für das Saisonende ein.</dd>
-              <dt>Wechsel anfordern</dt><dd>Der Wechsel geschieht beim nächsten <strong>Tagesabschluss</strong>. Eine neue Anforderung ersetzt eine noch nicht ausgeführte. Nach dem Tagesabschluss meldet die Registerkarte beim nächsten <span class="btn-tag">Neu laden</span>, ob er geklappt hat.</dd>
+              <dt>Wechsel anfordern</dt><dd>Der Wechsel geschieht beim nächsten <strong>Tagesabschluss</strong>. Bis zu 8 Wechsel verschiedener Spieler können darauf warten; eine neue Anforderung für denselben Spieler ersetzt seine alte. Nach dem Tagesabschluss meldet die Registerkarte beim nächsten <span class="btn-tag">Neu laden</span>, wie viele Wechsel geklappt haben.</dd>
             </dl>
             <p><strong>Auf der Transferliste:</strong> Mit diesem Haken und <span class="btn-tag">Speichern</span> bietet das Spiel den Spieler zum Kauf an wie bei seinen eigenen Einträgen; ohne Haken nimmt es ihn von der Liste.</p>
             <p>Den Vertrag beim neuen Verein (Gehalt, Prämien, Laufzeit von mindestens 2 Jahren) bestimmt das Spiel wie bei seinen eigenen Wechseln; ändern lässt er sich danach auf der Registerkarte „Vertrag“. Abgelehnt wird der Wechsel, wenn der Kader des neuen Vereins schon 35 Spieler hat oder der Spieler zum Zeitpunkt des Tagesabschlusses nicht mehr beim alten Verein ist. Leihen sind noch nicht möglich.</p>
@@ -405,6 +406,7 @@
           <fieldset class="groupbox">
             <legend>Spielgeschwindigkeit</legend>
             <p>Unter <span class="menu-path">Spielmechaniken → Spielgeschwindigkeit</span> läuft das Spiel langsamer oder schneller, vom 0,1-fachen bis zum 4-fachen Tempo. Das gilt für Menüs, Liveticker und 3D-Spiel gleichermaßen. Videos und Musik laufen in normalem Tempo weiter. <span class="menu-path">Normal</span> stellt das gewohnte Tempo wieder her. Eine Geschwindigkeit, die Sie wählen, bevor das Spiel läuft, gilt, sobald der Trainer mit dem Spiel verbunden ist.</p>
+            <p>Im Spiel geht es auch per Tastatur, solange der Trainer läuft: <span class="menu-path">Strg + Plus</span> schaltet eine Stufe schneller, <span class="menu-path">Strg + Minus</span> eine Stufe langsamer und <span class="menu-path">Strg + 0</span> zurück auf normal. Das gilt für die Tasten im Haupttastenfeld und im Ziffernblock.</p>
           </fieldset>
         </div>
       </section>

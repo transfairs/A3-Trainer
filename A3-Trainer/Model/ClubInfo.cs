@@ -15,6 +15,15 @@ namespace A3_Trainer.Model
             this.Number = number;
         }
 
+        /// <summary>The club number that stands for a country's national team (no club has it).</summary>
+        internal const int NationalNumber = 255;
+
+        /// <summary>The national team of <paramref name="country"/>.</summary>
+        internal static ClubKey National(int country) => new ClubKey(country, NationalNumber);
+
+        /// <summary>Whether the key names a national team instead of a club.</summary>
+        internal bool IsNational => this.Number == NationalNumber;
+
         public override bool Equals(object obj) => obj is ClubKey other && other.Country == this.Country && other.Number == this.Number;
         public override int GetHashCode() => (this.Country << 8) ^ this.Number;
         public override string ToString() => $"{this.Country}/{this.Number}";
