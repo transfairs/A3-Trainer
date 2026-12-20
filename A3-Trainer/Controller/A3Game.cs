@@ -7,7 +7,7 @@ using System.Text;
 namespace A3_Trainer.Controller
 {
     /// <summary>Reads and writes Anstoss 3's data through <see cref="IGameMemory"/>.</summary>
-    internal sealed class A3Game
+    internal sealed partial class A3Game
     {
         private static readonly Encoding Text = Encoding.GetEncoding(1252);
 
@@ -433,6 +433,7 @@ namespace A3_Trainer.Controller
                 // The loaded club's working copy is what the game uses; both hold the same otherwise.
                 Image = this.ReadByte(copy != 0 ? copy + A3Addresses.ClubCopyImage : club + A3Addresses.ClubImage),
                 Trouble = this.ReadByte(copy != 0 ? copy + A3Addresses.ClubCopyTrouble : club + A3Addresses.ClubTrouble),
+                Licence = this.ReadByte(copy != 0 ? copy + A3Addresses.ClubCopyLicence : club + A3Addresses.ClubLicence),
             };
         }
 
@@ -469,7 +470,7 @@ namespace A3_Trainer.Controller
         internal void SaveClub(ClubInfo original, ClubInfo edited)
         {
             // The club's values live in its record and, while the game has it loaded, in the working copy.
-            if (edited.Image == original.Image && edited.Trouble == original.Trouble && edited.SeasonStartMoney == original.SeasonStartMoney &&
+            if (edited.Image == original.Image && edited.Trouble == original.Trouble && edited.Licence == original.Licence && edited.SeasonStartMoney == original.SeasonStartMoney &&
                 edited.Ads == original.Ads && edited.Outfitter == original.Outfitter &&
                 edited.Name == original.Name && edited.ShortName == original.ShortName && edited.City == original.City)
                 return;
@@ -479,6 +480,7 @@ namespace A3_Trainer.Controller
             {
                 WriteByte(club.Value + A3Addresses.ClubImage, original.Image, edited.Image);
                 WriteByte(club.Value + A3Addresses.ClubTrouble, original.Trouble, edited.Trouble);
+                WriteByte(club.Value + A3Addresses.ClubLicence, original.Licence, edited.Licence);
                 WriteText(club.Value + A3Addresses.ClubName, original.Name, edited.Name, A3Addresses.ClubNameSize);
                 WriteText(club.Value + A3Addresses.ClubShortName, original.ShortName, edited.ShortName, A3Addresses.ClubShortNameSize);
                 WriteText(club.Value + A3Addresses.ClubCity, original.City, edited.City, A3Addresses.ClubNameSize);
@@ -488,6 +490,7 @@ namespace A3_Trainer.Controller
             {
                 WriteByte(copy + A3Addresses.ClubCopyImage, original.Image, edited.Image);
                 WriteByte(copy + A3Addresses.ClubCopyTrouble, original.Trouble, edited.Trouble);
+                WriteByte(copy + A3Addresses.ClubCopyLicence, original.Licence, edited.Licence);
                 WriteText(copy + A3Addresses.ClubCopyName, original.Name, edited.Name, A3Addresses.ClubNameSize);
                 WriteFinances(copy - (uint)A3Addresses.ClubCopyFinanceShift);
             }
@@ -634,6 +637,23 @@ namespace A3_Trainer.Controller
         internal ClubKey ManagerClub(int manager) =>
             new ClubKey(this.ReadUInt16(this.ManagerField(manager, A3Addresses.ManagerClubCountry)),
                         this.ReadUInt16(this.ManagerField(manager, A3Addresses.ManagerClubNumber)));
+
+        /// <summary>
+        /// The clubs a manager can move to: clubs in a league of a country whose leagues the game plays, no amateur
+        /// teams, none run by a human manager.
+        /// </summary>
+        internal List<ClubKey> JobTargets()
+        {
+            var humans = new HashSet<ClubKey>(this.Managers().Select(this.ManagerClub));
+            byte[] kinds = this.memory.Read(ManagerMoveCode.CountryKinds, A3Addresses.CountrySlots) ?? new byte[0];
+            return this.ReadClubs().Where(club =>
+            {
+                uint? record = this.ClubAddress(club);
+                return record.HasValue && club.Country < kinds.Length && kinds[club.Country] == 1 && !humans.Contains(club) &&
+                       this.ReadByte(record.Value + ManagerMoveCode.ClubLeague) < 10 &&
+                       this.ReadByte(record.Value + ManagerMoveCode.ClubParent) == 0xFF;
+            }).ToList();
+        }
 
         /// <summary>
         /// Where a field of manager <paramref name="manager"/> (given by manager 1's address in the object) holds
@@ -880,16 +900,15 @@ namespace A3_Trainer.Controller
                 this.WriteFriend(club, partner, -1);
         }
 
-        // A byte in the club's record and, while the game has the club loaded, its working copy.
+        // A byte in the club's record and, while the game has the club loaded, its working copy. The callers have
+        // checked that the club exists.
         private void WriteClubField(ClubKey key, int recordOffset, int copyOffset, int was, int now)
         {
             if (now == was)
                 return;
-            uint? club = this.ClubAddress(key);
-            if (!club.HasValue)
-                return;
+            uint club = this.ClubAddress(key).Value;
             var value = new[] { (byte)now };
-            this.memory.Write(club.Value + (uint)recordOffset, value);
+            this.memory.Write(club + (uint)recordOffset, value);
             uint copy = this.ClubCopy(key);
             if (copy != 0)
                 this.memory.Write(copy + (uint)copyOffset, value);

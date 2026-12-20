@@ -180,6 +180,7 @@ namespace A3_Trainer.Tests
             {
                 new BoardView(memory, game), new CareerView(memory, game), new FinancesView(memory, game), new IdentityView(memory, game),
                 new InvestmentsView(memory, game), new PersonView(memory, game), new StadiumView(memory, game), new StocksView(memory, game),
+                new JobView(memory, game), new LeagueView(memory, game),
             })
             {
                 using (view)

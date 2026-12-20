@@ -95,9 +95,9 @@
           </fieldset>
 
           <div class="toc-grid">
-            <a class="toc-card" href="#spieler" data-jump="spieler"><h3>Spieler</h3><p>Kader, nächsten Gegner und jeden anderen Verein bearbeiten: Daten, Positionen, Fähigkeiten, Eigenschaften, Vertrag, Privatleben, Wechsel.</p></a>
-            <a class="toc-card" href="#verein" data-jump="verein"><h3>Verein &amp; Manager</h3><p>Jeder Verein: Daten, Identität, Trikots, Stadion, Finanzen, Anlagen und Präsidium; der Manager: Vertrag, Person, Karriere und Aktien.</p></a>
-            <a class="toc-card" href="#mechaniken" data-jump="mechaniken"><h3>Spielmechaniken</h3><p>Hilfen während des Spiels, etwa die Wirkung jeder Interview-Antwort oder die Spielgeschwindigkeit.</p></a>
+            <a class="toc-card" href="#spieler" data-jump="spieler"><h3>Spieler</h3><p>Kader, nächsten Gegner und jeden anderen Verein bearbeiten: Daten, Positionen, Fähigkeiten, Eigenschaften, Vertrag, Privatleben, Wechsel, neue Spieler.</p></a>
+            <a class="toc-card" href="#verein" data-jump="verein"><h3>Verein &amp; Manager</h3><p>Jeder Verein: Daten, Identität, Trikots, Stadion, Finanzen, Anlagen und Präsidium; Aufsteiger und Abschlusstabellen zum Saisonende; der Manager: Vertrag, Person, Karriere, Aktien und Vereinswechsel.</p></a>
+            <a class="toc-card" href="#mechaniken" data-jump="mechaniken"><h3>Spielmechaniken</h3><p>Hilfen während des Spiels, etwa die Wirkung jeder Interview-Antwort, die Spielgeschwindigkeit oder die Überheblichkeit der Favoriten.</p></a>
             <a class="toc-card" href="#faq" data-jump="faq"><h3>Fehlerbehebung</h3><p>Häufige Fragen, bekannte Grenzen und die Logdatei.</p></a>
           </div>
         </div>
@@ -116,6 +116,7 @@
           <button data-sub="eigenschaften">Eigenschaften</button>
           <button data-sub="vertrag">Verfassung, Vertrag &amp; Privat</button>
           <button data-sub="wechsel">Wechsel</button>
+          <button data-sub="neu">Neu</button>
         </div>
 
         <div class="subpanel active" data-sub="uebersicht">
@@ -262,6 +263,19 @@
             <p>Den Vertrag beim neuen Verein (Gehalt, Prämien, Laufzeit von mindestens 2 Jahren) bestimmt das Spiel wie bei seinen eigenen Wechseln; ändern lässt er sich danach auf der Registerkarte „Vertrag“. Abgelehnt wird der Wechsel, wenn der Kader des neuen Vereins schon 35 Spieler hat oder der Spieler zum Zeitpunkt des Tagesabschlusses nicht mehr beim alten Verein ist. Leihen sind noch nicht möglich.</p>
           </fieldset>
         </div>
+
+        <div class="subpanel" data-sub="neu">
+          <fieldset class="groupbox">
+            <legend>Registerkarte „Neu“</legend>
+            <p>Legt einen neuen Spieler im gewählten Verein an. Vorbild ist der in der Liste markierte Spieler: Der neue übernimmt Position, Stärke, Fähigkeiten, Aussehen, Nationalität und Vertrag. Er beginnt ohne Statistik, Verletzung, Familie, Künstlernamen und Berufung in die Nationalmannschaft, mit voller Kondition und Frische. Alles lässt sich danach auf den anderen Registerkarten ändern.</p>
+            <dl class="field-list">
+              <dt>Vorname, Nachname</dt><dd>Der Name des neuen Spielers.</dd>
+              <dt>Alter</dt><dd>Aus dem Alter ergibt sich das Geburtsjahr.</dd>
+              <dt>Spieler anlegen</dt><dd>Bei einem anderen Verein steht der Spieler gleich in der Liste und ist markiert. Für den eigenen Verein und den nächsten Gegner verwaltet das Spiel den Kader selbst: Der Spieler entsteht dann bei einem anderen Verein desselben Landes und wechselt beim nächsten <strong>Tagesabschluss</strong> ablösefrei herüber; das Spiel fragt wie bei jedem Neuzugang nach der Rückennummer.</dd>
+            </dl>
+            <p>Ein Kader nimmt höchstens 35 Spieler auf. Neue Spieler gibt es nur bei Vereinen, nicht bei Nationalmannschaften. Sie werden mit dem Spielstand gespeichert.</p>
+          </fieldset>
+        </div>
       </section>
 
       <!-- ===================== VEREIN ===================== -->
@@ -284,6 +298,8 @@
               <dt>Bandenwerbung, Ausrüster (DM/Saison)</dt><dd>Die Einnahmen pro Saison aus dem Bandenwerbe- und dem Ausrüstervertrag, wie sie die Sponsorenseite zeigt. Ohne Vertrag sind die Felder gesperrt; die Banden zahlt das Spiel dann einzeln.</dd>
               <dt>Vereinsimage</dt><dd>Wie der Rest der Liga den Verein sieht, 10 bis 50: über 44 sehr beliebt, über 34 recht angesehen, über 24 neutral, über 14 wenig angesehen, darunter vollkommen verhaßt. Kurzfristige Rufe wie „Treterpack“ zeigt das Spiel unabhängig davon.</dd>
               <dt>Ärger mit dem Verband</dt><dd>0 bis 31 Punkte; daraus ergibt sich das Ansehen beim Verband: unter 2 ausgezeichnet, unter 5 angesehen, unter 9 normal, unter 23 bescheiden, sonst verzockt. Gutes Ansehen hilft bei Sperren und im Lizenzverfahren. Das Spiel halbiert die Punkte zum Saisonende.</dd>
+              <dt>Punktabzug in dieser Saison</dt><dd>3, 6 oder 9 Punkte, wie sie auch das Spiel nach dem Lizenzverfahren abzieht. Die Tabelle zeigt den Abzug sofort; unter 0 Punkte fällt ein Verein nicht. Zur neuen Saison entfällt er, ein vom Spiel bereits für die nächste Saison verhängter Abzug bleibt bestehen.</dd>
+              <dt>Lizenz entzogen</dt><dd>Der Verein steht sofort am Tabellenende, steigt zum Saisonende ab (aus der 1. Liga gleich in die Regionalliga) und kann weder aufsteigen noch sich für den Europapokal qualifizieren. Zur neuen Saison hat er die Lizenz wieder. Bei deutschen Vereinen entscheidet das Spiel im Frühjahr im Lizenzverfahren und mit dem Gnadengesuch selbst über die Lizenz; ein vorher gesetzter Entzug kann dabei wieder aufgehoben werden. Danach gesetzt, gilt er bis zum Saisonende.</dd>
             </dl>
             <img class="screenshot" src="img/club.png" alt="Verein">
           </fieldset>
@@ -348,6 +364,15 @@
             </dl>
           </fieldset>
           <fieldset class="groupbox">
+            <legend>Saisonende (<span class="menu-path">Verein → Saisonende</span>)</legend>
+            <p>Legt fest, wie die laufende Saison für Vereine endet, deren Ergebnis das Spiel sonst auslost. Beides gilt nur für das nächste Saisonende; danach ist die Auswahl wieder leer.</p>
+            <dl class="field-list">
+              <dt>Aufsteiger von unten</dt><dd>Für das Hauptland und die Nebenländer: die Vereine unterhalb der untersten gespielten Liga, die das Spiel für den Aufstieg auslost. Angehakte Vereine steigen zuerst auf, so viele, wie Plätze frei werden; die übrigen Plätze lost das Spiel wie gewohnt aus. In Deutschland steigen je Regionalliga (Nord und Süd) bis zu vier Vereine auf, Amateurmannschaften nur, wenn ihr Verein in einer der beiden Bundesligen spielt. Am ersten Saisonende einer Karriere mit Deutschland steigt dort niemand von unten auf, weil die Regionalligen zusammengelegt werden. England, Frankreich und Italien als Hauptland sowie Spanien vergeben die Aufstiege nach eigenen Regeln und stehen nicht zur Wahl.</dd>
+              <dt>Abschlusstabellen der übrigen Länder</dt><dd>Die Länder ohne gespielte Ligen führen nur eine kurze Tabelle mit acht Vereinen, aus der das Spiel am Saisonende Meister und Europapokalplätze nimmt. Die Liste zeigt den aktuellen Stand mit Punkten und gespielten Runden. Mit <span class="btn-tag">▲</span> und <span class="btn-tag">▼</span> ändern Sie die Reihenfolge; mit dem Haken bei „Abschlusstabelle festlegen“ endet die Saison genau so: Der Erste wird Meister, die Europapokalplätze folgen der Liste.</dd>
+            </dl>
+            <img class="screenshot" src="img/season-end.png" alt="Saisonende: Aufsteiger von unten mit angehakten Vereinen und Abschlusstabelle eines Landes ohne gespielte Ligen">
+          </fieldset>
+          <fieldset class="groupbox">
             <legend>Manager (<span class="menu-path">Trainer → Manager</span>, Reiter „Manager“)</legend>
             <dl class="field-list">
               <dt>Vorname, Nachname</dt><dd>Höchstens 9 bzw. 15 Zeichen; ein leeres Feld behält den alten Namen. Die Trainerlisten des Spiels zeigen den neuen Namen ebenfalls.</dd>
@@ -389,6 +414,14 @@
             <legend>Aktien (<span class="menu-path">Trainer → Manager</span>, Reiter „Aktien“)</legend>
             <p>Das Depot des Managers wie unter „Persönliche Erfolge“: Aktie, Anzahl, Kaufkurs, aktueller Kurs und Wert. Eine Position lässt sich ändern, für jede Aktie des Markts (Vereine, die eine AG sind, und Firmen) neu ins Depot legen oder entfernen; daneben steht, welcher Anteil der Aktien das ist. „Kurs setzen“ ändert den aktuellen Kurs einer Aktie. Wer mehr als die Hälfte der Aktien seines eigenen Vereins hält, hat das volle Vertrauen des Vorstands.</p>
           </fieldset>
+          <fieldset class="groupbox">
+            <legend>Vereinswechsel (<span class="menu-path">Trainer → Manager</span>, Reiter „Wechsel“)</legend>
+            <p>Der Manager wechselt zu einem anderen Verein, ohne auf ein Angebot zu warten. Zur Wahl stehen die Vereine in den Ligen der Länder, deren Ligen das Spiel ausspielt, ohne Amateurmannschaften und ohne die Vereine anderer Manager am Rechner.</p>
+            <dl class="field-list">
+              <dt>Wechsel anfordern</dt><dd>Der Wechsel geschieht beim nächsten <strong>Tagesabschluss</strong>, so wie wenn der Manager ein Angebot mit sofortigem Antritt annimmt: Er tritt beim alten Verein zurück, der einen Trainer vom Computer bekommt, und übernimmt den neuen Verein mit dem Vertrag und dem Saisonziel, die dieser anbietet. Der Vertrag läuft mindestens zwei Spielzeiten, also über das kommende Saisonende hinaus; die Laufzeit lässt sich danach im Reiter „Manager“ ändern. Meldungen und Laufbahn verzeichnen den Wechsel wie im Spiel; er zählt dort als „selbst gegangen“. Eine neue Anforderung ersetzt eine noch nicht ausgeführte.</dd>
+            </dl>
+            <p>Abgelehnt wird der Wechsel, wenn inzwischen ein anderer Manager den Verein führt oder für die neue Saison schon ein Vereinswechsel feststeht. Nach dem Tagesabschluss zeigt die Registerkarte beim nächsten <span class="btn-tag">Neu laden</span>, ob der Wechsel geklappt hat.</p>
+          </fieldset>
         </div>
       </section>
 
@@ -407,6 +440,11 @@
             <legend>Spielgeschwindigkeit</legend>
             <p>Unter <span class="menu-path">Spielmechaniken → Spielgeschwindigkeit</span> läuft das Spiel langsamer oder schneller, vom 0,1-fachen bis zum 4-fachen Tempo. Das gilt für Menüs, Liveticker und 3D-Spiel gleichermaßen. Videos und Musik laufen in normalem Tempo weiter. <span class="menu-path">Normal</span> stellt das gewohnte Tempo wieder her. Eine Geschwindigkeit, die Sie wählen, bevor das Spiel läuft, gilt, sobald der Trainer mit dem Spiel verbunden ist.</p>
             <p>Im Spiel geht es auch per Tastatur, solange der Trainer läuft: <span class="menu-path">Strg + Plus</span> schaltet eine Stufe schneller, <span class="menu-path">Strg + Minus</span> eine Stufe langsamer und <span class="menu-path">Strg + 0</span> zurück auf normal. Das gilt für die Tasten im Haupttastenfeld und im Ziffernblock.</p>
+          </fieldset>
+          <fieldset class="groupbox">
+            <legend>Überheblichkeit der Favoriten</legend>
+            <p>Ist eine Mannschaft deutlich stärker als ihr Gegner, spielt sie im Spiel ab und zu überheblich und nur mit 98, 90 oder 70 Prozent ihrer Stärke. Wie oft das passiert, hängt von ihrem Siegeswillen ab; ohne Siegeswillen trifft es einen klaren Favoriten in etwa jedem fünften Spiel, bei hohem Siegeswillen nie. Deshalb gewinnen schwächere Mannschaften öfter, als ihre Stärke erwarten lässt.</p>
+            <p>Unter <span class="menu-path">Spielmechaniken → Überheblichkeit der Favoriten</span> wird das seltener: <span class="menu-path">Seltener</span> mit zwei Dritteln, <span class="menu-path">Viel seltener</span> mit einem Drittel der Wahrscheinlichkeit, <span class="menu-path">Aus</span> gar nicht mehr. Das gilt für alle Mannschaften, für berechnete Spiele wie für das 3D-Spiel, ab dem nächsten Spiel. Die Einstellung gilt, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.</p>
           </fieldset>
         </div>
       </section>
@@ -430,7 +468,7 @@
 
           <fieldset class="groupbox">
             <legend>Cheat-Engine-Tabelle</legend>
-            <p>Dem Download liegt <code>A3-Trainer.ct</code> für <a href="https://www.cheatengine.org/" target="_blank" rel="noopener">Cheat Engine</a> bei. Sie enthält den Manager, das Vermögen am Saisonbeginn und das Basisjahr als feste Einträge. Das Skript <em>Kader (eigener Verein und nächster Gegner)</em> liest beim Aktivieren beide Kader ein und legt für jeden Spieler dieselben Felder an wie der Trainer: Positionen, Talent und starker Fuß als Auswahl, Fähigkeiten, Eigenschaften und Charakter als einzelne Schalter.</p>
+            <p>Dem Download liegt <code>A3-Trainer.ct</code> für <a href="https://www.cheatengine.org/" target="_blank" rel="noopener">Cheat Engine</a> bei. Sie enthält den Manager, das Vermögen am Saisonbeginn, Punktabzug und Lizenz des eigenen Vereins und das Basisjahr als feste Einträge. Das Skript <em>Kader (eigener Verein und nächster Gegner)</em> liest beim Aktivieren beide Kader ein und legt für jeden Spieler dieselben Felder an wie der Trainer: Positionen, Talent und starker Fuß als Auswahl, Fähigkeiten, Eigenschaften und Charakter als einzelne Schalter.</p>
             <p>Der Eintrag <em>Kader</em> ist ein Skript und zeigt zunächst keine Spieler. Sie müssen ihn einschalten, dann füllt er sich:</p>
             <ol>
               <li>Starten Sie Anstoss 3 und laden Sie einen Spielstand. Im Hauptmenü gibt es noch keine Kader.</li>
@@ -449,6 +487,7 @@
               <li><strong>Motivation</strong> berechnet das Spiel selbst, der Trainer zeigt sie nur an.</li>
               <li>Bei <strong>Torhütern</strong> zeigt das Spiel eine niedrigere Kondition an als gespeichert.</li>
               <li>Mehrere Manager: Zeigt der Trainer nicht den Manager, der am Zug ist, wählen Sie ihn im Menü <span class="menu-path">Trainer</span>.</li>
+              <li>Die Einstellungen unter <span class="menu-path">Verein → Saisonende</span> speichert das Spiel nicht im Spielstand; nach einem Neustart des Spiels sind sie neu zu setzen.</li>
             </ul>
           </fieldset>
 

@@ -95,6 +95,14 @@ namespace A3_Trainer.View
         private readonly CheckBox transferListed = new CheckBox { Text = "Auf der Transferliste (mit Speichern)" };
         private readonly Button transferRequest = new Button { Text = "Wechsel anfordern" };
         private readonly Label transferStatus = new Label();
+
+        // A new player after the model of the shown one (A3Game.CreatePlayer).
+        private readonly TextBox newFirstName = NameBox();
+        private readonly TextBox newLastName = NameBox();
+        private readonly NumericUpDown newAge = Number(15, 40);
+        private readonly Button newCreate = new Button { Text = "Spieler anlegen" };
+        private readonly Label newStatus = new Label();
+        private GroupBox newGroup;
         private string transferNote = "";
         private GroupBox transferGroup;
         private readonly Button save = new Button { Text = "Speichern" };
@@ -188,6 +196,7 @@ namespace A3_Trainer.View
             this.tabs.TabPages.Add(this.ContractPage());
             this.tabs.TabPages.Add(this.PrivatePage());
             this.tabs.TabPages.Add(this.TransferPage());
+            this.tabs.TabPages.Add(this.NewPlayerPage());
             this.Controls.Add(this.tabs);
 
             this.save.SetBounds(246, 394, 110, 25);
@@ -543,6 +552,89 @@ namespace A3_Trainer.View
             return page;
         }
 
+        private TabPage NewPlayerPage()
+        {
+            var page = new TabPage("Neu");
+            GroupBox group = this.newGroup = Group(page, "Neuer Spieler", 6, 214);
+            int y = 20;
+            y = Row(group, y, "Vorname", this.newFirstName, 230);
+            y = Row(group, y, "Nachname", this.newLastName, 230);
+            group.Controls.Add(new Label { Text = "Jahre", Bounds = new Rectangle(200, y + 3, 150, 18) });
+            y = Row(group, y, "Alter", this.newAge, 70);
+            this.newAge.Value = 18;
+            this.newCreate.SetBounds(14, y + 4, 130, 25);
+            group.Controls.Add(this.newCreate);
+            this.newStatus.SetBounds(14, y + 36, 336, 58);
+            group.Controls.Add(this.newStatus);
+            page.Controls.Add(new Label
+            {
+                Text = "Der neue Spieler übernimmt Position, Stärke, Fähigkeiten, Aussehen, Nationalität und Vertrag " +
+                       "des gewählten Spielers. Alles andere lässt sich danach wie bei jedem Spieler ändern.",
+                Bounds = new Rectangle(10, 228, 352, 60),
+            });
+            this.newCreate.Click += (s, e) => this.CreatePlayer();
+            return page;
+        }
+
+        private void CreatePlayer()
+        {
+            if (this.shown == null || !this.club.HasValue || !this.IsGameRunning())
+                return;
+            ClubKey club = this.club.Value;
+            string first = this.newFirstName.Text.Trim(), last = this.newLastName.Text.Trim();
+            if (club.IsNational)
+            {
+                this.newStatus.Text = "Neue Spieler lassen sich nur bei einem Verein anlegen.";
+                return;
+            }
+            if (first.Length == 0 || last.Length == 0)
+            {
+                this.newStatus.Text = "Bitte Vor- und Nachnamen eingeben.";
+                return;
+            }
+            try
+            {
+                NewPlayer created = this.game.CreatePlayer(this.shown, club, first, last, (int)this.newAge.Value);
+                if (created == null)
+                {
+                    this.newStatus.Text = "Kein Platz für einen neuen Spieler: Der Kader ist voll oder das Spiel hat keinen freien Spielerplatz mehr.";
+                    return;
+                }
+                this.newFirstName.Text = this.newLastName.Text = "";
+                if (created.NeedsTransfer)
+                {
+                    // The game holds this club's squad itself; the player joins it through a transfer.
+                    TransferInjector.RequestResult result = this.Transfers?.Request(created.Index, created.PlacedIn, club, 0, true)
+                        ?? TransferInjector.RequestResult.HookFailed;
+                    this.newStatus.Text = result == TransferInjector.RequestResult.Requested
+                        ? $"{first} {last} ist angelegt und kommt beim nächsten Tagesabschluss von {this.game.ClubName(created.PlacedIn)} zu {this.game.ClubName(club)}."
+                        : $"{first} {last} ist bei {this.game.ClubName(created.PlacedIn)} angelegt. Der Wechsel zu {this.game.ClubName(club)} ließ sich nicht anfordern.";
+                    return;
+                }
+                this.RefreshList();
+                this.SelectPlayer(created.Index);
+                this.newStatus.Text = $"{first} {last} ist angelegt.";
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Spieler konnte nicht angelegt werden", ex);
+                this.newStatus.Text = "Fehler beim Anlegen";
+            }
+        }
+
+        private void SelectPlayer(int index)
+        {
+            foreach (ListViewItem item in this.list.Items)
+            {
+                item.Selected = ((Player)item.Tag).Index == index;
+                if (item.Selected)
+                {
+                    item.Focused = true;
+                    item.EnsureVisible();
+                }
+            }
+        }
+
         private void RefreshList()
         {
             this.list.BeginUpdate();
@@ -685,7 +777,7 @@ namespace A3_Trainer.View
             this.save.Enabled = has;
             if (!has)
             {
-                this.ClearAllFields(this.tabs, new HashSet<Control> { this.teamGroup, this.transferGroup });
+                this.ClearAllFields(this.tabs, new HashSet<Control> { this.teamGroup, this.transferGroup, this.newGroup });
                 this.ageValue.Text = "";
                 this.teamValue.Text = "";
                 this.notLoaded.Visible = false;

@@ -408,6 +408,13 @@ while memrec.Count &gt; 0 do memrec.Child[0].destroy() end
           <VariableType>4 Bytes</VariableType>
           <Address>anstoss3.exe+66C1C8</Address>
         </CheatEntry>
+        <CheatEntry>
+          <ID>30</ID>
+          <Description>"Lizenz (0-3 = Punktabzug 0/3/6/9 in dieser Saison, +128 = Lizenz entzogen)"</Description>
+          <ShowAsSigned>0</ShowAsSigned>
+          <VariableType>Byte</VariableType>
+          <Address>anstoss3.exe+66C0B8</Address>
+        </CheatEntry>
       </CheatEntries>
     </CheatEntry>
     <CheatEntry>

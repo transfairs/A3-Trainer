@@ -26,12 +26,12 @@ namespace A3_Trainer.Tests
             return false;
         }
 
-        private static MainWindow Window(FakeGameMemory m, bool attached = true)
+        internal static MainWindow Window(FakeGameMemory m, bool attached = true)
         {
             var window = new MainWindow();
             var game = new A3Game(m);
             TestHelpers.Set(window, "game", game);
-            foreach (string view in new[] { "playerView", "clubView", "identityView", "stadiumView", "boardView", "financesView", "investmentsView", "managerView", "personView", "careerView", "stocksView" })
+            foreach (string view in new[] { "playerView", "clubView", "identityView", "stadiumView", "boardView", "financesView", "investmentsView", "managerView", "personView", "careerView", "stocksView", "jobView", "leagueView" })
                 TestHelpers.Set(TestHelpers.Get<object>(window, view), "game", game);
             if (attached)
                 TestHelpers.Get<ProcessMemory>(window, "memory").mProc.Process = Process.GetCurrentProcess();
@@ -47,7 +47,7 @@ namespace A3_Trainer.Tests
             return m;
         }
 
-        private static ToolStripItem MenuItem(MainWindow window, string menu, string item) =>
+        internal static ToolStripItem MenuItem(MainWindow window, string menu, string item) =>
             window.MainMenuStrip.Items.Cast<ToolStripMenuItem>().Single(i => i.Text == menu)
                 .DropDownItems.Cast<ToolStripItem>().Single(i => i.Text == item);
 
@@ -489,5 +489,24 @@ namespace A3_Trainer.Tests
                 Assert.Equal(new SizeF(screen.Width * 1.5f, screen.Height * 1.25f), window.DesignScale(fixedLayout));
             }
         });
-    }
+    
+        [Fact]
+        public void Menu_ShowsTheSeasonEnd_AndNamesANationalTeam() => StaThread.Run(() =>
+        {
+            using (MainWindow window = Window(WithOpponent()))
+            {
+                TestHelpers.Click(MenuItem(window, "Verein", "Saisonende"));
+                Assert.IsType<LeagueView>(Shown(window));
+                Assert.Equal("A3-Trainer :: Saisonende: Aufsteiger und Abschlusstabellen", window.Text);
+
+                TestHelpers.Invoke(window, "OnClubChosen", A3_Trainer.Model.ClubKey.National(14));
+                Assert.Equal("A3-Trainer :: Nationalmannschaft: 14", window.Text);
+            }
+            using (MainWindow window = Window(ClubSelectionTests.Clubs()))
+            {
+                TestHelpers.Invoke(window, "OnClubChosen", A3_Trainer.Model.ClubKey.National(14));
+                Assert.Equal("A3-Trainer :: Nationalmannschaft: Deutschland", window.Text);
+            }
+        });
+}
 }

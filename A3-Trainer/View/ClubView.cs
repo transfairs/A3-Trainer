@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace A3_Trainer.View
 {
-    /// <summary>Any club: name, city, money, sponsor income, image and standing with the association.</summary>
+    /// <summary>Any club: name, city, money, sponsor income, image, standing with the association, points deduction and licence.</summary>
     internal sealed class ClubView : TrainerView
     {
         private readonly A3Game game;
@@ -22,6 +22,8 @@ namespace A3_Trainer.View
         private readonly Label imageLevel = new Label();
         private readonly NumericUpDown trouble = new NumericUpDown { Minimum = 0, Maximum = Tables.AssociationTroubleMask };
         private readonly Label troubleLevel = new Label();
+        private readonly ComboBox deduction = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+        private readonly CheckBox revoked = new CheckBox { Text = "Lizenz entzogen" };
         private readonly Button save = new Button { Text = "Speichern" };
         private readonly Button reload = new Button { Text = "Neu laden" };
         private readonly Label status = new Label();
@@ -45,7 +47,7 @@ namespace A3_Trainer.View
 
         private void BuildLayout()
         {
-            var club = new GroupBox { Text = "Verein", Bounds = new Rectangle(8, 8, 598, 292) };
+            var club = new GroupBox { Text = "Verein", Bounds = new Rectangle(8, 8, 598, 316) };
             int y = 22;
             void ClubRow(string caption, Control input)
             {
@@ -70,13 +72,17 @@ namespace A3_Trainer.View
             ClubRow("Ausrüster (DM/Saison)", this.outfitter);
             Rated("Vereinsimage (10 bis 50)", this.image, this.imageLevel, Tables.ClubImage);
             Rated("Ärger mit dem Verband (0 bis 31)", this.trouble, this.troubleLevel, Tables.Association);
+            this.deduction.Items.AddRange(Tables.PointDeductions);
+            this.revoked.SetBounds(370, y + 1, 220, 20);
+            club.Controls.Add(this.revoked);
+            ClubRow("Punktabzug in dieser Saison", this.deduction);
             this.Controls.Add(club);
 
-            this.save.SetBounds(8, 308, 110, 25);
+            this.save.SetBounds(8, 332, 110, 25);
             this.save.Click += (s, e) => this.Save();
-            this.reload.SetBounds(124, 308, 110, 25);
+            this.reload.SetBounds(124, 332, 110, 25);
             this.reload.Click += (s, e) => this.RefreshValues();
-            this.status.SetBounds(240, 312, 366, 20);
+            this.status.SetBounds(240, 336, 366, 20);
             this.Controls.AddRange(new Control[] { this.save, this.reload, this.status });
         }
 
@@ -88,6 +94,8 @@ namespace A3_Trainer.View
             if (this.shown == null)
             {
                 this.ClearAllFields(this);
+                this.deduction.SelectedIndex = -1;
+                this.revoked.Checked = false;
                 this.imageLevel.Text = this.troubleLevel.Text = "";
                 this.status.Text = "Kein Spiel verbunden";
                 return;
@@ -106,6 +114,8 @@ namespace A3_Trainer.View
             this.trouble.Value = this.shown.Trouble & Tables.AssociationTroubleMask;
             this.imageLevel.Text = Tables.ClubImage(this.shown.Image);
             this.troubleLevel.Text = Tables.Association(this.shown.Trouble & Tables.AssociationTroubleMask);
+            this.deduction.SelectedIndex = this.shown.Licence & Tables.DeductionMask;
+            this.revoked.Checked = (this.shown.Licence & Tables.LicenceRevoked) != 0;
             this.status.Text = "";
         }
 
@@ -124,6 +134,10 @@ namespace A3_Trainer.View
             edited.City = Filled(this.clubCity.Text, this.shown.City);
             edited.Image = (int)this.image.Value;
             edited.Trouble = edited.Trouble & ~Tables.AssociationTroubleMask | (int)this.trouble.Value;
+            edited.Licence = edited.Licence & ~Tables.DeductionMask | Math.Max(this.deduction.SelectedIndex, 0);
+            // Taking the licence away sets only the bit the game acts on; giving it back clears the news bits too.
+            if (this.revoked.Checked != ((edited.Licence & Tables.LicenceRevoked) != 0))
+                edited.Licence = this.revoked.Checked ? edited.Licence | Tables.LicenceRevoked : edited.Licence & ~Tables.LicenceRevokedBits;
             try
             {
                 this.game.SaveClub(this.shown, edited);

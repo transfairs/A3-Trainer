@@ -32,6 +32,8 @@ namespace A3_Trainer
         private readonly PersonView personView;
         private readonly StocksView stocksView;
         private readonly CareerView careerView;
+        private readonly JobView jobView;
+        private readonly LeagueView leagueView;
         private readonly PagesView managerPages;
         private readonly HelpView helpView = new HelpView();
         private readonly InterviewEffects interviewEffects;
@@ -42,10 +44,14 @@ namespace A3_Trainer
         // The speed picked in the menu (per mille); set again whenever the game is attached.
         private int speed = GameSpeed.Normal;
         private readonly SpeedKeys speedKeys = new SpeedKeys();
+        private readonly Overconfidence overconfidence;
+        private readonly ToolStripMenuItem overconfidenceMenu = new ToolStripMenuItem("Überheblichkeit der Favoriten");
+        // The factor picked in the menu; set again whenever the game is attached.
+        private int overconfidenceFactor = Overconfidence.Normal;
         private readonly Timer speedKeysTimer = new Timer { Interval = 50 };
         private readonly Label waiting;
 
-        private enum Page { Squad, Opponent, Amateurs, Other, Club, OtherClub, Manager }
+        private enum Page { Squad, Opponent, Amateurs, Other, Club, OtherClub, Manager, SeasonEnd }
         private Page page = Page.Squad;
         // The club choice above the tabs of the club page.
         private readonly ComboBox clubCountryBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -78,6 +84,7 @@ namespace A3_Trainer
             var club = new ToolStripMenuItem("Verein");
             club.DropDownItems.Add("Eigener Verein", null, (s, e) => this.Go(Page.Club));
             club.DropDownItems.Add("Anderer Verein", null, (s, e) => this.Go(Page.OtherClub));
+            club.DropDownItems.Add("Saisonende", null, (s, e) => this.Go(Page.SeasonEnd));
             this.managerMenu.DropDownItems.Add("Manager", null, (s, e) => this.Go(Page.Manager));
             this.managerMenu.DropDownOpening += (s, e) => this.ListManagers();
             var mechanics = new ToolStripMenuItem("Spielmechaniken");
@@ -89,6 +96,13 @@ namespace A3_Trainer
             }
             this.CheckSpeed();
             mechanics.DropDownItems.Add(this.speedMenu);
+            foreach (int factor in Overconfidence.Factors)
+            {
+                int picked = factor;
+                this.overconfidenceMenu.DropDownItems.Add(new ToolStripMenuItem(Overconfidence.Text(factor), null, (s, e) => this.SetOverconfidence(picked)) { Tag = factor });
+            }
+            this.CheckOverconfidence();
+            mechanics.DropDownItems.Add(this.overconfidenceMenu);
             var help = new ToolStripMenuItem("?");
             help.DropDownItems.Add("Hilfe", null, (s, e) => this.ShowHelp());
             help.DropDownItems.Add("Onlinehilfe", null, (s, e) => this.OpenHelp());
@@ -106,6 +120,7 @@ namespace A3_Trainer
             this.playerView = new PlayerView(this.memory, this.game) { Transfers = new TransferInjector(live, live) };
             this.interviewEffects = new InterviewEffects(live, live);
             this.gameSpeed = new GameSpeed(live, live);
+            this.overconfidence = new Overconfidence(live, live);
             this.interviewItem.CheckedChanged += (s, e) => this.SwitchInterviewEffects(this.interviewItem.Checked);
             this.mechanicsTimer.Tick += (s, e) => this.TickMechanics();
             this.speedKeysTimer.Tick += (s, e) => this.PollSpeedKeys();
@@ -131,7 +146,9 @@ namespace A3_Trainer
             this.personView = new PersonView(this.memory, this.game);
             this.stocksView = new StocksView(this.memory, this.game);
             this.careerView = new CareerView(this.memory, this.game);
-            this.managerPages = new PagesView().Add("Manager", this.managerView).Add("Person", this.personView).Add("Karriere", this.careerView).Add("Aktien", this.stocksView);
+            this.jobView = new JobView(this.memory, this.game) { Moves = new ManagerMove(live, live) };
+            this.leagueView = new LeagueView(this.memory, this.game) { Wishes = new LeagueWishes(live, live) };
+            this.managerPages = new PagesView().Add("Manager", this.managerView).Add("Person", this.personView).Add("Karriere", this.careerView).Add("Aktien", this.stocksView).Add("Wechsel", this.jobView);
             this.waiting = new Label
             {
                 Text = "Warte auf Anstoss 3 …\n\nBitte das Spiel starten und einen Spielstand laden.\nUnterstützt wird Version 1.40.",
@@ -151,6 +168,7 @@ namespace A3_Trainer
         {
             this.manager = this.game.ActiveManager();
             this.ApplySpeed();
+            this.ApplyOverconfidence();
             this.Show(this.page);
             this.RecordNavigation(this.HistoryKey(this.page), this.Restorer(this.page));
         }
@@ -222,6 +240,12 @@ namespace A3_Trainer
                     this.careerView.RefreshValues();
                     this.stocksView.Manager = this.manager;
                     this.stocksView.RefreshValues();
+                    this.jobView.Manager = this.manager;
+                    this.jobView.RefreshValues();
+                    break;
+                case Page.SeasonEnd:
+                    this.ShowScreen(this.leagueView, "Saisonende: Aufsteiger und Abschlusstabellen");
+                    this.leagueView.RefreshValues();
                     break;
                 case Page.Opponent:
                     ClubKey? opponent = this.game.NextOpponent(own.Value);
@@ -402,6 +426,29 @@ namespace A3_Trainer
             int? rate = game == null ? null : this.speedKeys.Poll(game.Id, this.speed);
             if (rate.HasValue && rate.Value != this.speed)
                 this.SetSpeed(rate.Value);
+        }
+
+        // A factor picked without the game is set as soon as it is attached.
+        private void SetOverconfidence(int factor)
+        {
+            this.overconfidenceFactor = factor;
+            this.ApplyOverconfidence();
+        }
+
+        private void ApplyOverconfidence()
+        {
+            if (this.memory.mProc.Process != null && !this.overconfidence.Set(this.overconfidenceFactor))
+            {
+                Logger.Warn($"Überheblichkeit {this.overconfidenceFactor} konnte nicht gesetzt werden");
+                this.overconfidenceFactor = this.overconfidence.Current() ?? Overconfidence.Normal;
+            }
+            this.CheckOverconfidence();
+        }
+
+        private void CheckOverconfidence()
+        {
+            foreach (ToolStripMenuItem item in this.overconfidenceMenu.DropDownItems)
+                item.Checked = (int)item.Tag == this.overconfidenceFactor;
         }
 
         private void CheckSpeed()

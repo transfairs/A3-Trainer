@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <!-- Windows 2000 build (msbuild /p:Win2000=true): same sources, built against .NET Framework 2.0,
        the last framework Windows 2000 runs. Own obj folder, because the NuGet restore result depends on
@@ -81,14 +81,20 @@
   <ItemGroup>
     <Compile Include="Controller\A3Addresses.cs" />
     <Compile Include="Controller\A3Game.cs" />
+    <Compile Include="Controller\A3Game.NewPlayer.cs" />
     <Compile Include="Controller\A3Observer.cs" />
     <Compile Include="Controller\GameMemory.cs" />
     <Compile Include="Controller\GameSpeed.cs" />
+    <Compile Include="Controller\Overconfidence.cs" />
     <Compile Include="Controller\InterviewEffects.cs" />
     <Compile Include="Controller\Logger.A3.cs" />
     <Compile Include="Controller\PlayerCodec.cs" />
     <Compile Include="Controller\SpeedKeys.cs" />
     <Compile Include="Controller\TransferInjector.cs" />
+    <Compile Include="Controller\X86.cs" />
+    <Compile Include="Controller\ManagerMove.cs" />
+    <Compile Include="Controller\LeagueWishes.cs" />
+    <Compile Include="Controller\A3Game.Leagues.cs" />
     <Compile Include="MainWindow.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -145,6 +151,12 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="View\PersonView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\LeagueView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\JobView.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="View\InvestmentsView.cs">

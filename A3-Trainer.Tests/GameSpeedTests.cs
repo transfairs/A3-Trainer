@@ -198,5 +198,15 @@ namespace A3_Trainer.Tests
             Assert.Equal(expected, clock.Field(GameSpeed.BaseGameOffset));
             Assert.Equal(expected + 4, clock.At(later + 1));
         }
-    }
+    
+        [Fact]
+        public void AForeignHookInTheSlot_IsNotTakenForTheStub()
+        {
+            FakeGameMemory m = WithClock(engine: false);
+            const uint foreign = 0x50000000;
+            m.PutUInt32(SpeedCode.TimeSlot, foreign + GameSpeed.CodeOffset);
+            m.Put(foreign, System.Text.Encoding.ASCII.GetBytes("A3SPEEDX"));
+            Assert.Equal(GameSpeed.Normal, new GameSpeed(m, new TransferInjectorTests.FakeCode(m)).CurrentRate());
+        }
+}
 }

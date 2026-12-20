@@ -69,10 +69,15 @@ game then offers him for sale as with its own listings.
 **Transfers** (tab `Wechsel`): move a player to any club for a fee (in million DM), right away or at the season end.
 The game makes the move at the next daily processing with its own transfer function (squads, line-up, money, contract
 at the new club, news); up to 8 moves can wait for it. Loans aren't supported yet.
+**New players** (tab `Neu`): create a player for any club, modelled on the selected one (position, strength, skills,
+appearance, nationality, contract) with a new name and age and without statistics, injury or family. For the own club
+and the next opponent, whose squads the game manages itself, the player is created at another club of the same country
+and joins with a free transfer at the next daily processing. New players are saved with the game.
 
 **Club** (`Verein → Eigener Verein` for the selected manager's club, `Verein → Anderer Verein` or the country and club
 choice above the tabs for any other club; all tabs follow the club picked): name, short name and city, wealth at the start of the season (determines the bank balance), season income from the advertising boards and the outfitter, club image,
-trouble with the association (standing from "ausgezeichnet" to "verzockt").
+trouble with the association (standing from "ausgezeichnet" to "verzockt"), a points deduction of 3, 6 or 9 points for
+the current season and withdrawing the licence (last place at once, relegated at the season end, from the first division straight to the Regionalliga; for German clubs the game's licence procedure in spring can lift a withdrawal set before it).
 **Stadium** (`Verein → Eigener Verein`, tab `Stadion`): name and city, VIP places, seats and standing places, heaters, roof, running track
 and condition per tribune, scoreboard and comfort (undersoil heating, heated seats, retractable pitch, seat cushions,
 luxury boxes, floodlight); the capacity follows the places. While the game's stadium page is open, its copy is
@@ -98,6 +103,11 @@ rival among the clubs of the same country.
 **Club jerseys** (tab `Trikots`): both jersey sets like the club editor's: pattern (plain, stripes, halves, shoulders,
 chest band, striped sleeves, centre stripe, checks, diagonal stripes), the two shirt colours, shorts, socks and ringed
 socks, with a preview of each set.
+**Season end** (`Verein → Saisonende`), for the next season end only: which clubs below the lowest played league
+rise first in the main and side countries (the game draws the rest; in Germany up to four per Regionalliga, and none in
+a German career's first season, when the Regionalligen are merged; England, France and Italy as main country and Spain
+use their own rules and are left out), and the final order of the eight-club tables of the other countries, which
+decides their champion and European places.
 **Manager**: name, private wealth, board trust, popularity with the media, the public and the fans;
 contract: salary, bonuses per point, cup round and title/promotion, the bonus for reaching the season goal, years left, the
 exit clause on offers and the club's option to extend (written to the manager object and the data the game writes it back to).
@@ -112,6 +122,11 @@ shown.
 (stock, shares, purchase price, value). Positions can be changed, added for any stock on the market (clubs that are an
 AG and the companies) and removed, and the current price of a stock can be set. Holding more than half of the own
 club's shares gives the board's full trust in the game.
+**Club change** (`Trainer → Manager`, tab `Wechsel`): the manager moves to any league club of a country whose leagues
+are played (no amateur teams, no club of another human manager) at the next daily processing, as when he accepts an
+offer to start right away: he resigns, the old club gets a computer coach, and he takes over with the contract and
+season goal the new club offers, with news and a career entry. The contract runs for at least two seasons, so it
+doesn't end at the coming season end.
 **Several human managers** (hot seat, up to 4): the squad, club and manager pages follow the manager
 whose turn it is; with two or more, the `Trainer` menu lists them to look at another one.
 
@@ -123,6 +138,10 @@ whose turn it is; with two or more, the `Trainer` menu lists them to look at ano
 sound keep the real clock). A speed picked before the game runs is set once it is attached. While the game is in
 front, Ctrl + Plus / Ctrl + Minus step to the next faster / slower speed and Ctrl + 0 goes back to normal (main
 keyboard or numpad; the trainer has to be running).
+`Überheblichkeit der Favoriten`: before each match the game may let a clearly stronger team play at 98, 90 or 70 %
+of its strength ("overconfidence", more likely the lower its will to win). The trainer makes that two thirds or one
+third as likely, or switches it off, by changing the factor in the game's formula (FUN_006F6FC7, four `imul` immediates);
+it applies to all teams and to computed and 3D matches.
 
 **Navigation**: the arrows at the left of the menu (or Alt+← / Alt+→) go back and forward through the pages shown.
 
@@ -130,7 +149,7 @@ keyboard or numpad; the trainer has to be running).
 `? → Über` shows version, links and the log folder.
 
 **Cheat Engine table** `A3-Trainer.ct` (included in every release): manager, wealth at the start
-of the season and base year as fixed entries. The script „Kader (eigener Verein und nächster
+of the season, the own club's points deduction and licence, and base year as fixed entries. The script „Kader (eigener Verein und nächster
 Gegner)“ reads both squads when activated and creates the trainer's fields for every player
 (positions, talent, foot, nationalities and skin colour as drop-downs, skills "+"/"−", traits and
 character as single bits). For loaded players the entries point to the working copy the game
@@ -170,6 +189,17 @@ Leave the `X` in place: removing it deletes the player entries again.
   calls of the daily transfer market to it. For each of up to 8 pending requests, the stub fetches both clubs and
   the player, lets the game build the new contract and calls its transfer function, then continues with the market. The
   redirects live in the running process only.
+- New players: the game never creates players during a career, and the save game keeps all player records.
+  A new player is a copy of the template in a free record (`+0x20` = 0) with the personal data reset, appended to
+  a club's squad list (club record `+0x112` count, `+0x1F2` player numbers). A loaded club writes its working copy
+  back over that list, so for one of those the player is placed at another club and moved with a transfer request.
+- Club change: `Controller/ManagerMove.cs` redirects the two calls of the day's job offers (FUN_006695C8) to a
+  stub that repeats that function's branch for an offer accepted to start right away, with the club chosen in the
+  trainer: build the offer, resign, take over, copy the contract (raised to at least two seasons, as the game's offer may
+  hold one and there is no negotiation) and season goal.
+- Season end: `Controller/LeagueWishes.cs` redirects the three calls of the promotion shuffle (FUN_00675630) to
+  thunks that call it and then move the wished candidates to the front of the drawn order, and the call of the final
+  tables (FUN_006B2E88) to a thunk that gives the eight-club tables points in the wished order and clears all wishes.
 - All addresses and field meanings are in `Controller/A3Addresses.cs`.
 
 ## Project layout
@@ -232,5 +262,7 @@ with Ascaron or the developers of *Anstoss 3*.
 - **Beard** is stored but not shown: version 1.40 passes the skin colour to the 3D match in its place
   (the beard getter `FUN_007077AB` is a copy of the skin colour getter).
 - Hot seat: which manager has the turn is taken from the club the game has loaded as its own; not yet checked with a hot-seat career.
+- The **season end** choices (`Verein → Saisonende`) live in the running game, not in its save game; after a restart
+  of the game they have to be set again.
 - Suspensions, detailed skill values, clubs from countries other than Germany: not checked yet.
 - The UI is built in code (no designer).

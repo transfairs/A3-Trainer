@@ -196,6 +196,16 @@ namespace A3_Trainer.Model
 
         internal const int AssociationTroubleMask = 0x1F;
 
+        /// <summary>Points the game deducts this season, by the licence byte's bits 0-1 (3 points each).</summary>
+        internal static readonly string[] PointDeductions = { "keiner", "3 Punkte", "6 Punkte", "9 Punkte" };
+
+        /// <summary>Licence byte: this season's deduction.</summary>
+        internal const int DeductionMask = 0x03;
+
+        /// <summary>Licence byte: no licence (with 0x10/0x20, which only choose the game's news text).</summary>
+        internal const int LicenceRevoked = 0x80;
+        internal const int LicenceRevokedBits = 0xB0;
+
         private static string Level(int value, int[] above, params string[] names)
         {
             int i = 0;

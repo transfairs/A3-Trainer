@@ -226,6 +226,42 @@ namespace A3_Trainer.Tests
         });
 
         [Fact]
+        public void ClubView_PointsDeductionAndLicence_KeepNextSeasonsDeduction() => StaThread.Run(() =>
+        {
+            FakeGameMemory m = CareerWithMoney();
+            uint club = A3Addresses.ClubArray + (uint)A3Addresses.ClubSize;
+            uint copy = 0x07000000;
+            m.Map(A3Addresses.ClubCache, A3Addresses.ClubCacheSlots * A3Addresses.ClubCacheEntrySize);
+            m.Put(A3Addresses.ClubCache, 1, 14, 1);
+            m.PutUInt32(A3Addresses.ClubCache + A3Addresses.ClubCacheObject, copy);
+            m.Map(copy, 0x1390);
+            m.Put(copy + A3Addresses.ClubCopyLicence, 0x09);         // 3 points now, 6 next season
+            using (var view = new ClubView(Attached(), new A3Game(m)) { Club = new ClubKey(14, 1) })
+            {
+                view.RefreshValues();
+                ComboBox deduction = TestHelpers.Get<ComboBox>(view, "deduction");
+                CheckBox revoked = TestHelpers.Get<CheckBox>(view, "revoked");
+                Assert.Equal("3 Punkte", deduction.Text);
+                Assert.False(revoked.Checked);
+
+                deduction.SelectedIndex = 3;
+                revoked.Checked = true;
+                Click(view, "save");
+                Assert.Equal(new byte[] { 0x8B }, m.WrittenAt(club + A3Addresses.ClubLicence));
+                Assert.Equal(new byte[] { 0x8B }, m.WrittenAt(copy + A3Addresses.ClubCopyLicence));
+
+                // The game's own withdrawal with its news bit; giving the licence back clears both.
+                m.Put(copy + A3Addresses.ClubCopyLicence, 0xA0);
+                view.RefreshValues();
+                Assert.Equal("keiner", deduction.Text);
+                Assert.True(revoked.Checked);
+                revoked.Checked = false;
+                Click(view, "save");
+                Assert.Equal(new byte[] { 0x00 }, m.WrittenAt(copy + A3Addresses.ClubCopyLicence));
+            }
+        });
+
+        [Fact]
         public void ClubView_WithoutAWorkingCopy_UsesTheRecord() => StaThread.Run(() =>
         {
             FakeGameMemory m = CareerWithMoney();

@@ -71,6 +71,10 @@ namespace A3_Trainer.Controller
         internal const int ClubCity = 0x38;        // char[20]
         internal const int ClubNameSize = 20;
         internal const int ClubShortNameSize = 4;
+        // Licence byte (FUN_0063E470): bits 0-1 points deducted this season (x3, every table build FUN_007293EA),
+        // bits 2-3 next season's deduction (moved down at the season start, FUN_00772BEE), 0x80 no licence:
+        // last in the table and relegated at the season change; 0x10/0x20 only pick the news text.
+        internal const int ClubLicence = 0x12A;
         internal const int ClubTrouble = 0x12C;    // bits 0-4: trouble with the association (Tables.AssociationLevel), higher bits game state
         internal const int ClubImage = 0x138;      // byte, 10-50, see Tables.ClubImages
         // Identity as the database import fills it (FUN_0068D411).
@@ -110,6 +114,7 @@ namespace A3_Trainer.Controller
         internal const int ClubCacheEntrySize = 12;
         internal const int ClubCacheObject = 8;
         internal const int ClubCopyName = 0x02;    // copied from the record when the club is loaded (FUN_0063B75A)
+        internal const int ClubCopyLicence = 0x100;
         internal const int ClubCopyTrouble = 0x102;
         internal const int ClubCopyImage = 0x10F;
         internal const int ClubCopyJerseys = 0xE4;   // the 8 jersey bytes, copied as a block (FUN_0063B75A / FUN_0063C908)
@@ -320,6 +325,7 @@ namespace A3_Trainer.Controller
         internal const uint ManagerNerves = 0x01B9961A;           // word 0-100, "Nervenkostüm"; starts at 100 (FUN_006A3B61), daily changes in FUN_006AF8FD
         internal const int ManagerDataBirthday = 0x4E;           // in the managers' data only (FUN_006A54FA): day, month, word year
         internal const uint ManagerBoardTrust = 0x01B99684;       // word, base of the board's trust; the game adds the next 4 bytes (FUN_007701B2)
+        internal const uint OwnClubLicence = 0x00A6C0B8;      // ClubCopyLicence of the own club's copy
         internal const uint SeasonStartMoney = 0x00A6C1C8;    // ClubCopySeasonStartMoney of the own club's copy (slot 0, fixed at 0x00A6BFB8)
 
         // --- Calendar: current date = Calendar[CalendarBase + DayCounter] = (year, day of year).
@@ -393,6 +399,77 @@ namespace A3_Trainer.Controller
         internal const int SquadCount = 0xE2;           // club working copy: word
         internal const int Squad = 0xB50;               // club working copy: pointer per player to its working copy, number first
         internal const int SquadCapacity = 35;          // the game's own limit for adding a player (0x23)
+    }
+
+    /// <summary>
+    /// The game's own code for a manager who takes a job at another club right away (FUN_006695C8, the immediate
+    /// branch of an accepted offer), which ManagerMove's stub calls at the daily processing. All cdecl unless noted.
+    /// </summary>
+    internal static class ManagerMoveCode
+    {
+        internal static readonly uint[] OfferCallSites = { 0x00650275, 0x00650416 };   // CALL rel32 of the job offers in the daily processing FUN_0064F981
+        internal const uint Offers = 0x006695C8;        // the day's accepted job offers (day)
+        internal const uint FetchManager = 0x006A426B;  // (manager number 1-4) -> manager object
+        internal const uint StoreManager = 0x006A4917;  // (manager object): write back and release
+        internal const uint ReleaseManager = 0x006A4F9E; // (manager object): release without writing back
+        internal const uint BuildOffer = 0x007565F9;    // (manager object, &offer): contract and season goal the club offers
+        internal const uint Resign = 0x006DA1CF;        // (manager object): leaves the current club (news, career, old club to the computer)
+        internal const uint ClearCoaches = 0x005E073C;  // (club working copy, 1): the club's computer coaches go
+        internal const uint TakeOver = 0x006FD390;      // (manager number, 3 = manager and coach, country, number in it)
+        internal const uint CopyContract = 0x0075638C;  // (&manager contract, &offer contract, 0)
+        internal const uint ClearRequest = 0x006A6370;  // thiscall (manager object; 0), callee cleans up
+        internal const int ManagerNumber = 0x1A;        // manager object: word
+        internal const int ManagerCountry = 0x1E;       // manager object: word, club country (0 = none)
+        internal const int ManagerClub = 0x20;          // manager object: word, number in the country
+        internal const int ManagerMovePending = 0x46;   // manager object: byte, country of a move booked for the season start
+        internal const int ManagerContract = 0x50;      // manager object: contract
+        internal const int ClubHuman = 0x8A;            // club working copy: byte, number of the human manager (0 = computer)
+        internal const int ClubSeasonGoal = 0x10D;      // club working copy: byte
+        internal const int OfferSize = 0xEC;            // offer: +0 byte country, +2 word club, +4 contract, +0x26 season goal,
+        internal const int OfferContract = 0x04;        //        +0x2E word 0 = right away, +0x30 word 3
+        internal const int OfferSeasonGoal = 0x26;
+        internal const int OfferWhen = 0x2E;
+        internal const int OfferKind = 0x30;
+        internal const uint CountryKinds = 0x00AE61AE;  // byte per country: 1 = its leagues are played
+        internal const int ClubLeague = 0x12E;          // club record: byte, league level (10 = in no league)
+        internal const int ClubParent = 0x872;          // club record: byte, the club an amateur team belongs to, 255 = none
+    }
+
+    /// <summary>
+    /// The season end's random choices that LeagueWishes steers: who rises from below (FUN_006AF7A5 per country, the
+    /// candidates shuffled with FUN_00675630) and the final tables of the countries without played leagues (points
+    /// from FUN_0068127B, sorted by FUN_00422B88(0)).
+    /// </summary>
+    internal static class LeagueCode
+    {
+        internal const int Germany = 14;
+        internal const uint Shuffle = 0x00675630;       // (count, &permutation of words): random order of the candidates
+        internal const uint GermanyNorthSite = 0x006AEFB0; // CALL Shuffle in FUN_006AE26F (Germany as main country), north candidates
+        internal const uint GermanySouthSite = 0x006AF042; // the same for the south
+        internal const int GermanyNorthList = -0x3EE0;  // [ebp+]: byte per candidate, number in the country
+        internal const int GermanySouthList = -0x4108;
+        internal const uint GenericSite = 0x006B2424;   // CALL Shuffle in FUN_006B2212 (every other country), country = word [ebp+8]
+        internal const int GenericList = -0x440;        // [ebp+]: word per candidate
+        internal const uint FinalTables = 0x00422B88;   // the final tables of the countries without played leagues (first season: 1)
+        internal const uint FinalTablesSite = 0x006B2E98; // CALL FinalTables(0) in the season end FUN_006B2E88
+        internal const uint MainCountry = 0x00B5CBB0;   // word
+        internal const uint SideCountryCount = 0x00B5CBAE; // word
+        internal const uint SideCountries = 0x00B5CBB4; // word each
+        internal const uint LeagueCounts = 0x00AE60C4;  // word per country: number of leagues
+        internal const uint FirstLeague = 0x00AE5FDA;   // word per country: index of its first league
+        internal const uint ClubCounts = 0x00AE5E06;    // word per country: number of its clubs
+        internal const uint Leagues = 0x01A09D98;       // league records, LeagueSize each: +0 word count, +0x22 word club numbers
+        internal const int LeagueSize = 0x1A88;
+        internal const int LeagueClubs = 0x22;
+        internal const int ClubRegion = 0x924;          // club record: bit 1 = south (FUN_0063E80B)
+        internal const uint SimpleTables = 0x00B9F918;  // per country 0xC bytes: word country, word rounds played, 8 bytes points
+        internal const int SimpleTableSize = 0x0C;
+        internal const int SimpleTableRounds = 0x02;
+        internal const int SimpleTablePoints = 0x04;
+        internal const int SimpleTableClubs = 8;
+        internal const int SimpleTableRoundsPerSeason = 34;  // rounds on season days 48 to 321 (table 0x00891A90)
+        internal const uint EuropeanPlaces = 0x00AE5B38; // byte per country
+        internal const int CountryCount = 117;
     }
 
     /// <summary>The game's clock, which GameSpeed redirects: the timeGetTime import slots and how activesim.dll is recognised.</summary>

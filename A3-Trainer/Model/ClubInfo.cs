@@ -56,6 +56,8 @@ namespace A3_Trainer.Model
         internal int Image { get; set; }
         /// <summary>Trouble byte: bits 0-4 trouble with the association (Tables.Association), the rest game state.</summary>
         internal int Trouble { get; set; }
+        /// <summary>Licence byte: bits 0-1 points deducted this season (x3), bits 2-3 next season's, 0x80 no licence.</summary>
+        internal int Licence { get; set; }
 
         /// <summary>The manager's first name.</summary>
         internal string ManagerFirstName { get; set; } = "";

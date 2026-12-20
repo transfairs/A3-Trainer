@@ -76,7 +76,7 @@ namespace A3_Trainer.Controller
 
         /// <summary>Marks the start of an installed stub, so a trainer started later finds it again.</summary>
         internal static readonly byte[] Signature = Encoding.ASCII.GetBytes("A3XFER02");
-        // The stub of earlier trainers (one request, code at +0x50); a call going there is moved to the new stub.
+        /// <summary>The stub of earlier trainers (one request, code at +0x50); a call going there is moved to the new stub.</summary>
         internal static readonly byte[] LegacySignature = Encoding.ASCII.GetBytes("A3XFER01");
         internal const int LegacyCodeOffset = 0x50;
         // The first slot's fields; slot i is SlotSize * i further on.
@@ -355,42 +355,6 @@ namespace A3_Trainer.Controller
                 throw new InvalidOperationException("Transfer stub doesn't fit.");
             Array.Copy(code, 0, stub, CodeOffset, code.Length);
             return stub;
-        }
-
-        // Minimal x86 emitter: raw bytes, labels and rel32 jumps resolved at Build.
-        private sealed class X86
-        {
-            private readonly List<byte> bytes = new List<byte>();
-            private readonly Dictionary<string, int> labels = new Dictionary<string, int>();
-            private readonly List<KeyValuePair<int, string>> fixups = new List<KeyValuePair<int, string>>();
-
-            public X86 Op(params byte[] op) { this.bytes.AddRange(op); return this; }
-            public X86 U32(uint value) { this.bytes.AddRange(BitConverter.GetBytes(value)); return this; }
-            public X86 U16(ushort value) { this.bytes.AddRange(BitConverter.GetBytes(value)); return this; }
-            public X86 Label(string name) { this.labels[name] = this.bytes.Count; return this; }
-
-            // Jcc rel32 (0F cc).
-            public X86 Jcc(byte condition, string label) => this.Op(0x0F, condition).Rel(label);
-
-            // mov eax, target; call eax; add esp, 4 * arguments (cdecl).
-            public X86 Call(uint target, int arguments) => this.Op(0xB8).U32(target).Op(0xFF, 0xD0, 0x83, 0xC4, (byte)(arguments * 4));
-
-            private X86 Rel(string label)
-            {
-                this.fixups.Add(new KeyValuePair<int, string>(this.bytes.Count, label));
-                return this.U32(0);
-            }
-
-            public byte[] Build()
-            {
-                byte[] code = this.bytes.ToArray();
-                foreach (KeyValuePair<int, string> fixup in this.fixups)
-                {
-                    int rel = this.labels[fixup.Value] - (fixup.Key + 4);
-                    Array.Copy(BitConverter.GetBytes(rel), 0, code, fixup.Key, 4);
-                }
-                return code;
-            }
         }
     }
 }
