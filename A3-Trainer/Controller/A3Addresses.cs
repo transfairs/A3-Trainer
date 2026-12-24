@@ -42,6 +42,29 @@ namespace A3_Trainer.Controller
         internal const uint CountryNames = 0x00AE5940;
         internal const int CountrySlots = 364;
 
+        // --- Five-year ranking of the European cups (5-Jahreswertung, statistics page FUN_0045FAC1): 37 entries
+        // {word country, word, float total, float season dropped out, 5 floats finished seasons (oldest first), float
+        // running season}, in rank order. At the season end the game shifts the seasons, sums the five into the total,
+        // clears the running one (FUN_00423CAD) and sorts by the total (FUN_00423BD5); the European places follow
+        // the order (FUN_006B9C81).
+        internal const uint CountryRanking = 0x00B5D1A8;
+        internal const int CountryRankingSlots = 37;
+        internal const int CountryRankingSize = 0x24;
+
+        // --- League TV money. At the season start (FUN_00672839) a club in a played league gets the factor of its league
+        // times TvMoneyUnit DM: the plan (record ClubTvMoneyPlan) and the season's bookings (ClubTvMoney, part of the bank
+        // balance) both get the amount. The factors are ints, the slot is the first slot of the club's country (word per
+        // table country at 0x0089DD50, the game's countries mapped to them by the byte table 0x00AE5D0C) plus its league
+        // level. The table is the exe's static data: the game sets it back whenever it starts.
+        internal const uint TvMoneyFactors = 0x008A0308;
+        internal const int TvMoneySlots = 23;
+        internal const uint TvMoneyUnit = 0x00A3B3BC;    // int, DM per factor point (10000 with DM)
+        internal const int ClubTvMoneyPlan = 0x3B0;      // club record: int; the copy's is 0x278 lower (ClubCopyFinanceShift)
+        internal const int ClubTvMoney = 0x4B8;
+        // Youth budget of the season settings (IDC_SAISONS_EINST_BETRAG_JUGEND), DM; copy +0x1A8. The game rolls new youth
+        // players' talents with it (YouthTalent).
+        internal const int ClubYouthBudget = 0x420;
+
         // --- Working-copy cache ("CSpieler"): binary tree, the game edits players of the loaded
         // teams (own squad, next opponent) here and writes them back to the record on save.
         internal const uint PlayerCacheRoot = 0x00A3D3C4;
@@ -101,6 +124,14 @@ namespace A3_Trainer.Controller
         internal const int ClubPresident = 0x8F0;
         internal const int ClubOpposition = 0x8F8;
         internal const int ClubFounded = 0x920;    // byte day, byte month, word year (FUN_0069D6E2)
+        // Will to win: signed words, the base the game works out from the squad (FUN_0069EEEB) and what events add to
+        // it; the game uses their sum limited to 0-200, national teams always 150 (FUN_0069EE6D). Only in the record.
+        internal const int ClubWinningBase = 0x958;
+        internal const int ClubWinningBonus = 0x95A;
+        // Mood (byte) and respect of the opponents (word), 0-200, as the team comparison shows them (FUN_004ADE66);
+        // copied to and from the working copy (FUN_0063B75A / FUN_0063C908).
+        internal const int ClubMood = 0xC4;
+        internal const int ClubRespect = 0xB6;
         // Two jersey sets of 4 bytes (DB +0x7E/+0x82, FUN_0068D411), in the editor's terms (Editor.exe tables at
         // 0x513060/0x513094): {pattern << 4 | shirt colour, shorts colour, ringed socks 0x10 | socks colour, stripe colour}.
         internal const int ClubJerseys = 0x114;
@@ -117,6 +148,8 @@ namespace A3_Trainer.Controller
         internal const int ClubCopyLicence = 0x100;
         internal const int ClubCopyTrouble = 0x102;
         internal const int ClubCopyImage = 0x10F;
+        internal const int ClubCopyMood = 0x9E;
+        internal const int ClubCopyRespect = 0x92;
         internal const int ClubCopyJerseys = 0xE4;   // the 8 jersey bytes, copied as a block (FUN_0063B75A / FUN_0063C908)
         internal const int ClubCopyFanCrowd = 0xEC;
         internal const int ClubCopyFanType = 0xED;
@@ -127,16 +160,28 @@ namespace A3_Trainer.Controller
         internal const int ClubCopyMediaCity = 0xF1;
         internal const int ClubCopyNumber = 0x103;   // byte, number in the country
         internal const int ClubCopyCountry = 0x104;  // byte
+        // The club's management (FUN_00751CAD, copy written back by FUN_0063C908): computer coaches as trainer list
+        // numbers (words), the human managers in charge (bytes, 1-4, 0 = none) and the shareholders' vote to dismiss
+        // (bytes, percent of the shares; the board dismisses at its check when above 50, FUN_00752188 / FUN_00752258 /
+        // FUN_007520C9). The game counts the votes in the depots for the manager only (FUN_00406BAF).
+        internal const int ClubCoachBoth = 0x9C, ClubCopyCoachBoth = 0x7E;           // computer manager and trainer in one
+        internal const int ClubCoachManager = 0x9E, ClubCopyCoachManager = 0x80;
+        internal const int ClubCoachTrainer = 0xA0, ClubCopyCoachTrainer = 0x82;
+        internal const int ClubHumanManager = 0xA8, ClubCopyHumanManager = 0x8A;
+        internal const int ClubHumanTrainer = 0xA9, ClubCopyHumanTrainer = 0x8B;
+        internal const int ClubDismissManager = 0xB2, ClubCopyDismissManager = 0x90;
+        internal const int ClubDismissTrainer = 0xB3, ClubCopyDismissTrainer = 0x91;
         // Finances: 250 dwords from the record's +0x488, the copy's +0x210 (FUN_0063C908); the first is the wealth at
         // the start of the season, the bank balance is it plus the season's bookings after it.
         internal const int ClubSeasonStartMoney = 0x488;
         internal const int ClubCopySeasonStartMoney = 0x210;
-        // Sponsor contracts in that block (record offset; the copy's is 0x278 lower), each {byte years, byte signed,
-        // dword DM per season}. Without a board contract the game sums up the single boards instead (FUN_0061F4E6);
-        // without an outfitter it pays nothing (FUN_0061F572).
-        internal const int ClubAdsContract = 0x819;
+        // Sponsor contracts in that block (record offset; the copy's is 0x278 lower), each {byte partner (1-based name
+        // index), byte years left, word, dword DM per season} as the offer page shows them (FUN_004DF961, offers at
+        // 0x1BE0E08). 0 years means no contract (FUN_006741BE). Without a board contract it
+        // sums up the single boards instead (FUN_0061F4E6); without an outfitter it pays nothing (FUN_0061F572).
+        internal const int ClubAdsYears = 0x819;
         internal const int ClubAds = 0x81C;
-        internal const int ClubOutfitterContract = 0x829;
+        internal const int ClubOutfitterYears = 0x829;
         internal const int ClubOutfitter = 0x82C;
         internal const int ClubCopyFinanceShift = ClubSeasonStartMoney - ClubCopySeasonStartMoney;
         // Loans in that block: 8 slots of 0x18 bytes {qword DM, 3 words rates, byte rate in force, byte flags (bit 0 running,
@@ -327,11 +372,15 @@ namespace A3_Trainer.Controller
         internal const uint ManagerBoardTrust = 0x01B99684;       // word, base of the board's trust; the game adds the next 4 bytes (FUN_007701B2)
         internal const uint OwnClubLicence = 0x00A6C0B8;      // ClubCopyLicence of the own club's copy
         internal const uint SeasonStartMoney = 0x00A6C1C8;    // ClubCopySeasonStartMoney of the own club's copy (slot 0, fixed at 0x00A6BFB8)
+        internal const uint OwnClubMood = 0x00A6C056;         // ClubCopyMood of the own club's copy
+        internal const uint OwnClubRespect = 0x00A6C04A;      // ClubCopyRespect of the own club's copy
+        internal const uint OwnClubDismissManager = 0x00A6C048; // ClubCopyDismissManager of the own club's copy
+        internal const uint OwnClubDismissTrainer = 0x00A6C049; // ClubCopyDismissTrainer of the own club's copy
 
-        // --- Calendar: current date = Calendar[CalendarBase + DayCounter] = (year, day of year).
+        // --- Calendar: current date = Calendar[CalendarBase] = (year, day of year).
         internal const uint BaseYear = 0x00B5CBCA;            // word, contract years are stored relative to it
-        internal const uint DayCounter = 0x00B5CBD4;          // word
-        internal const uint CalendarBase = 0x00B5CBE0;        // word
+        internal const uint DayCounter = 0x00B5CBD4;          // word, days since the season start
+        internal const uint CalendarBase = 0x00B5CBE0;        // word, the current day's number in the calendar (moves with DayCounter)
         internal const uint Calendar = 0x00B1F874;            // (word year, word day of year) per day
     }
 
@@ -436,6 +485,25 @@ namespace A3_Trainer.Controller
     }
 
     /// <summary>
+    /// The game's weekly job offers to human managers (FUN_007553A0 at the change of week): right before it, FUN_0074F3DA
+    /// rebuilds per manager a list of up to three interested clubs for offers starting right away and one for offers
+    /// starting with the new season; the offers come from the first two entries. JobOffer's stub adds the chosen club.
+    /// </summary>
+    internal static class JobOfferCode
+    {
+        internal const uint OfferCallSite = 0x006DA67E;  // CALL FUN_007553A0 in the change of week (FUN_006DA3A9 case 1)
+        internal const uint Offers = 0x007553A0;        // the week's job offers ()
+        internal const uint NowList = 0x00A3B218;       // interested clubs, offers right away: +0 word count per manager (1-4),
+        internal const uint SeasonList = 0x00A3B1C8;    //   +8 + (manager-1) * 0x12 entries of 6 bytes: byte country, word club at +2, word 3 at +4
+        internal const int ListEntries = 8;
+        internal const int ListStride = 0x12;
+        internal const int EntrySize = 6;
+        internal const int MaxEntries = 3;
+        internal const uint Appointments = 0x01BA0438;  // offers the game has fixed for a day (FUN_006695C8)
+        internal const uint HasAppointment = 0x006A8A4B; // thiscall (Appointments; manager): one in the next 7 days, ret 4
+    }
+
+    /// <summary>
     /// The season end's random choices that LeagueWishes steers: who rises from below (FUN_006AF7A5 per country, the
     /// candidates shuffled with FUN_00675630) and the final tables of the countries without played leagues (points
     /// from FUN_0068127B, sorted by FUN_00422B88(0)).
@@ -450,6 +518,13 @@ namespace A3_Trainer.Controller
         internal const int GermanySouthList = -0x4108;
         internal const uint GenericSite = 0x006B2424;   // CALL Shuffle in FUN_006B2212 (every other country), country = word [ebp+8]
         internal const int GenericList = -0x440;        // [ebp+]: word per candidate
+        internal const int Spain = 63;
+        internal const uint SpainSideSite = 0x006B211B; // CALL Shuffle in FUN_006B1F12 (Spain as a side country)
+        internal const int SpainSideList = -0x1598;     // [ebp+]: word per candidate
+        // Spain as main country (FUN_006B122E) draws three of the clubs below its two leagues for the second one.
+        internal const uint Pick = 0x00675698;          // (count to pick, count, &picks of words): distinct random indices
+        internal const uint SpainMainSite = 0x006B188C; // CALL Pick(3, count, &picks) in FUN_006B122E
+        internal const int SpainMainList = -0x438;      // [ebp+]: word per candidate
         internal const uint FinalTables = 0x00422B88;   // the final tables of the countries without played leagues (first season: 1)
         internal const uint FinalTablesSite = 0x006B2E98; // CALL FinalTables(0) in the season end FUN_006B2E88
         internal const uint MainCountry = 0x00B5CBB0;   // word
@@ -517,13 +592,17 @@ namespace A3_Trainer.Controller
     /// </summary>
     internal sealed class SeasonStat
     {
-        private SeasonStat(string caption, int record, int compact, int mask = 0xFF)
+        private SeasonStat(string caption, int record, int compact, int mask = 0xFF, bool marker = false)
         {
             this.Caption = caption;
             this.Record = record;
             this.Compact = compact;
             this.Mask = mask;
+            this.marker = marker;
         }
+
+        // The byte is a reason rather than a count: any value means 1.
+        private readonly bool marker;
 
         /// <summary>Caption as on the player info's season page.</summary>
         internal string Caption { get; }
@@ -533,6 +612,34 @@ namespace A3_Trainer.Controller
         internal int Compact { get; }
         /// <summary>Bits of the byte that hold the value.</summary>
         internal int Mask { get; }
+        /// <summary>The highest value the trainer offers.</summary>
+        internal int Maximum => this.marker ? 1 : this.Mask;
+
+        /// <summary>The value shown for the byte <paramref name="raw"/>.</summary>
+        internal int Value(int raw) => this.marker ? (raw != 0 ? 1 : 0) : raw & this.Mask;
+
+        /// <summary>
+        /// The byte <paramref name="raw"/> with <paramref name="value"/> put in; bits outside the value stay. A
+        /// marker set anew gets the reason "yellow cards", one that is set already keeps its reason.
+        /// </summary>
+        internal int WithValue(int raw, int value) =>
+            !this.marker ? raw & ~this.Mask | value : value == 0 ? 0 : raw != 0 ? raw : CupBanYellowCards;
+
+        private const int CupBanYellowCards = 0x20;
+
+        /// <summary>
+        /// Cup ban: the reason of a ban for the next cup match, 0x20 yellow cards or 0x40 a yellow-red card, set after a
+        /// cup match (FUN_00744DE9). The cup lineup leaves such a player out (FUN_0062F66D) and the next cup match
+        /// clears it (FUN_00744F69); the low bits are a count the game only reads for a news item (FUN_0065CF8D).
+        /// </summary>
+        internal static readonly SeasonStat CupBan = new SeasonStat("Sperre Pokal (Spiele)", 0x234, 0x38, marker: true);
+
+        /// <summary>
+        /// League ban in matches: bits 0-4 the matches left, bit 7 while the verdict on a red card is pending (the
+        /// player may play then). A card sets it with its reason (FUN_00744BCE), each league match counts it down and
+        /// at 0 the game clears it together with reason and end day (FUN_00744EC1).
+        /// </summary>
+        internal static readonly SeasonStat LeagueBan = new SeasonStat("Sperre Liga (Spiele)", 0x22F, 0x35, 0x1F);
 
         /// <summary>The season page's values (FUN_00560D30), in its order.</summary>
         internal static readonly SeasonStat[] All =
@@ -561,6 +668,8 @@ namespace A3_Trainer.Controller
             new SeasonStat("Rot Pokal", 0x232, -1),
             new SeasonStat("Rot EP", 0x236, -1),
             new SeasonStat("Sperre (Wochen)", 0x22A, -1),
+            LeagueBan,
+            CupBan,
             new SeasonStat("Sperre EP (Spiele)", 0x238, 0x3A, 0x1F),
         };
     }
@@ -569,6 +678,17 @@ namespace A3_Trainer.Controller
     internal static class RecordOffset
     {
         internal const int Used = 0x20;           // dword, 0 = empty slot
+        // The player's clubs, 0x14 bytes each from +0x20 (so the first one's date is the used marker); each starts with
+        // the day the player joined (day, month, word year). The last one is the current club: the game counts the
+        // months since its date, up to 60, into the team's Eingespieltheit (FUN_006FF5D5, FUN_0069774B).
+        internal const int Stations = 0x20;
+        internal const int StationSize = 0x14;
+        internal const int StationCount = 0x212;  // word
+        internal const int MaxStations = 15;      // the salary follows at +0x150
+        // Reason of the league ban (SeasonStat.LeagueBan): 0x80 red card, 0x40 yellow-red card, 0x20 yellow cards, as the
+        // season page names it (FUN_00732313); and the day a red card's ban ends (weeks * 7 after the card).
+        internal const int LeagueBanReason = 0x230;
+        internal const int LeagueBanUntil = 0x1F2;  // word, game day
         internal const int YouthTeam = 0x32;      // byte: 0 = no youth player, 11/10/9 = A-/B-/C-Jugend (as the youth page lists them)
         // The current club, as the game writes it back from the working copy (FUN_00637177) and lists the squads;
         // the bytes at +0x30 keep an older club after a transfer.
@@ -687,6 +807,8 @@ namespace A3_Trainer.Controller
         internal const int Freshness = 0x18;
         internal const int Nationality = 0x24;
         internal const int ShirtNumber = 0x26;
+        internal const int LeagueBanReason = 0x36;
+        internal const int LeagueBanUntil = 0xC6;
         internal const int InjuryStart = 0x2A;    // word
         internal const int InjuryDays = 0x2C;     // short, days until fit
         internal const int InjuryType = 0x2E;

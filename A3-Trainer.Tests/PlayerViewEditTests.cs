@@ -662,5 +662,74 @@ namespace A3_Trainer.Tests
                 Assert.Equal(0, m.Get(Record(Striker) + (uint)SeasonStat.All[red].Record));
             }
         });
+
+        [Fact]
+        public void LeagueBan_LiftedClearsReasonAndEndDay_AndANewOneCountsAsAYellowCardBan() => StaThread.Run(() =>
+        {
+            FakeGameMemory m = Squad();
+            int ban = Array.IndexOf(SeasonStat.All, SeasonStat.LeagueBan);
+            uint compact = 0x06000000 + 8;
+            m.Put(Record(Keeper) + (uint)SeasonStat.LeagueBan.Record, 0x82);    // 2 matches, verdict pending
+            m.Put(Record(Keeper) + RecordOffset.LeagueBanReason, 0x80);           // red card
+            m.PutUInt16(Record(Keeper) + RecordOffset.LeagueBanUntil, 120);
+            m.Put(compact + CompactOffset.LeagueBanReason, 0x00);
+            using (PlayerView view = View(m))
+            {
+                NumericUpDown[] stats = Field<NumericUpDown[]>(view, "seasonStats");
+                Select(view, Keeper);
+                Assert.Equal(2, stats[ban].Value);
+                stats[ban].Value = 0;
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal(0, m.Get(Record(Keeper) + (uint)SeasonStat.LeagueBan.Record));
+                Assert.Equal(0, m.Get(Record(Keeper) + RecordOffset.LeagueBanReason));
+                Assert.Equal(0, m.GetUInt16(Record(Keeper) + RecordOffset.LeagueBanUntil));
+
+                Select(view, Striker);
+                stats[ban].Value = 3;
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal(3, m.Get(compact + (uint)SeasonStat.LeagueBan.Compact));
+                Assert.Equal(3, m.Get(Record(Striker) + (uint)SeasonStat.LeagueBan.Record));
+                Assert.Equal(0x20, m.Get(compact + CompactOffset.LeagueBanReason));
+                Assert.Equal(0x20, m.Get(Record(Striker) + RecordOffset.LeagueBanReason));
+
+                // A ban with its reason keeps it.
+                m.Put(compact + CompactOffset.LeagueBanReason, 0x40);
+                Select(view, Keeper);
+                Select(view, Striker);
+                stats[ban].Value = 5;
+                m.Put(compact + CompactOffset.LeagueBanReason, 0x40);
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal(5, m.Get(compact + (uint)SeasonStat.LeagueBan.Compact));
+                Assert.Equal(0x40, m.Get(compact + CompactOffset.LeagueBanReason));
+            }
+        });
+
+        [Fact]
+        public void CupBan_ShowsAnyReasonAsOneMatch_KeepsItsReason_AndANewOneCountsAsAYellowCardBan() => StaThread.Run(() =>
+        {
+            FakeGameMemory m = Squad();
+            int ban = Array.IndexOf(SeasonStat.All, SeasonStat.CupBan);
+            uint compact = 0x06000000 + 8;
+            m.Put(Record(Keeper) + (uint)SeasonStat.CupBan.Record, 0x40);       // yellow-red card
+            using (PlayerView view = View(m))
+            {
+                NumericUpDown[] stats = Field<NumericUpDown[]>(view, "seasonStats");
+                Select(view, Keeper);
+                Assert.Equal(1, stats[ban].Value);
+                Assert.Equal(1, stats[ban].Maximum);
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal(0x40, m.Get(Record(Keeper) + (uint)SeasonStat.CupBan.Record));
+                stats[ban].Value = 0;
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal(0, m.Get(Record(Keeper) + (uint)SeasonStat.CupBan.Record));
+
+                Select(view, Striker);
+                Assert.Equal(0, stats[ban].Value);
+                stats[ban].Value = 1;
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal(0x20, m.Get(compact + (uint)SeasonStat.CupBan.Compact));
+                Assert.Equal(0x20, m.Get(Record(Striker) + (uint)SeasonStat.CupBan.Record));
+            }
+        });
     }
 }

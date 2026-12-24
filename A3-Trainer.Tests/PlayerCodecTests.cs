@@ -15,6 +15,7 @@ namespace A3_Trainer.Tests
         {
             var r = new byte[A3Addresses.PlayerSize];
             BitConverter.GetBytes(0x07CF0704u).CopyTo(r, RecordOffset.Used);
+            BitConverter.GetBytes((ushort)1).CopyTo(r, RecordOffset.StationCount); // joined 4.7.1999, the career start
             r[RecordOffset.ClubCountry] = 14;
             r[RecordOffset.ClubNumber] = 1;
             BitConverter.GetBytes((ushort)1425).CopyTo(r, RecordOffset.Salary);
@@ -39,6 +40,48 @@ namespace A3_Trainer.Tests
             r[RecordOffset.Morale] = 90;
             r[RecordOffset.FootAndReputation] = 0x87; // foot bits = 1 (rechts), other bits set
             return r;
+        }
+
+        [Fact]
+        public void FromRecord_ReadsTheDay_ThePlayerJoinedTheCurrentClub()
+        {
+            byte[] r = HuhnRecord();
+            Player p = PlayerCodec.FromRecord(r, 0, 1039);
+            Assert.Equal(1, p.Stations);
+            Assert.Equal(new GameDate(1999, 7, 4), p.JoinedClub);
+
+            // The last of several clubs counts.
+            BitConverter.GetBytes((ushort)2).CopyTo(r, RecordOffset.StationCount);
+            r[RecordOffset.Stations + RecordOffset.StationSize] = 14;
+            r[RecordOffset.Stations + RecordOffset.StationSize + 1] = 8;
+            BitConverter.GetBytes((ushort)1999).CopyTo(r, RecordOffset.Stations + RecordOffset.StationSize + 2);
+            Assert.Equal(new GameDate(1999, 8, 14), PlayerCodec.FromRecord(r, 0, 1039).JoinedClub);
+
+            // A count the record can't hold, or none, gives no date.
+            BitConverter.GetBytes((ushort)(RecordOffset.MaxStations + 1)).CopyTo(r, RecordOffset.StationCount);
+            p = PlayerCodec.FromRecord(r, 0, 1039);
+            Assert.Equal(0, p.Stations);
+            Assert.False(p.JoinedClub.IsValid);
+            BitConverter.GetBytes((ushort)0).CopyTo(r, RecordOffset.StationCount);
+            Assert.False(PlayerCodec.FromRecord(r, 0, 1039).JoinedClub.IsValid);
+        }
+
+        [Fact]
+        public void Changes_WriteTheJoinDate_IntoTheLastClub_OnlyIfThereIsOne()
+        {
+            Player original = PlayerCodec.FromRecord(HuhnRecord(), 0, 1039);
+            original.Stations = 2;
+            Player edited = original.Clone();
+            edited.JoinedClub = new GameDate(1994, 9, 19);
+
+            MemoryWrite write = Assert.Single(PlayerCodec.Changes(original, edited, 1999, 0x87));
+            Assert.Equal(A3Addresses.PlayerArray + 1039u * A3Addresses.PlayerSize + RecordOffset.Stations + RecordOffset.StationSize, write.Address);
+            Assert.Equal(new byte[] { 19, 9, 0xCA, 0x07 }, write.Data);
+
+            edited.Stations = 0;
+            Assert.Empty(PlayerCodec.Changes(original, edited, 1999, 0x87));
+            edited.Stations = RecordOffset.MaxStations + 1;
+            Assert.Empty(PlayerCodec.Changes(original, edited, 1999, 0x87));
         }
 
         [Fact]

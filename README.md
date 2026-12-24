@@ -57,11 +57,14 @@ flag), first and last name and artist name (a new name is added to the game's na
 game itself adds one, so it is kept in the save game), partner, children with names and birthdays.
 Age and motivation are shown read-only. Season statistics as on the player info's season page: goals, assists,
 cup and European goals, penalties and free kicks, substitute goals and appearances, own goals, appearances,
-team of the day, caps, yellow, yellow-red and red cards per competition, a ban in weeks and the European ban.
-For the whole team, condition and freshness can be set at once or frozen: the trainer then writes
-them back every second for the club it was switched on for.
+team of the day, caps, yellow, yellow-red and red cards per competition, a ban in weeks, the league ban in matches, the cup ban (always the next cup match) and the European ban.
+**Whole team** (tab `Mannschaft`): strength, talent, form, age (the birthday stays), contract end, years in the club,
+condition and freshness for every player in the list at once; empty fields stay as they are. The years in the club
+raise the team's *Eingespieltheit*, which the game works out mostly from how long the players have been at the club
+(up to five years count). Condition and freshness can also be
+frozen: the trainer then writes them back every second for the club it was switched on for.
 National teams: each country's club choice starts with `Nationalmannschaft`, which lists the national squad; its
-players are edited like any other, and condition and freshness can be set or frozen for the whole national team.
+players are edited like any other, and the `Mannschaft` tab applies to the whole national team.
 Youth players are part of their club's squad and are edited like any player; the list shows them in green and
 `Daten 1` names their team (A-, B- or C-Jugend). `Spieler → Amateure` opens the own club's amateur team, a club of its
 own in the game. A player can be put on the transfer list or taken off it (tab `Wechsel`, saved with the player); the
@@ -75,7 +78,7 @@ and the next opponent, whose squads the game manages itself, the player is creat
 and joins with a free transfer at the next daily processing. New players are saved with the game.
 
 **Club** (`Verein → Eigener Verein` for the selected manager's club, `Verein → Anderer Verein` or the country and club
-choice above the tabs for any other club; all tabs follow the club picked): name, short name and city, wealth at the start of the season (determines the bank balance), season income from the advertising boards and the outfitter, club image,
+choice above the tabs for any other club; all tabs follow the club picked): name, short name and city, wealth at the start of the season (determines the bank balance), season income and years left of the advertising boards and outfitter contracts, club image,
 trouble with the association (standing from "ausgezeichnet" to "verzockt"), a points deduction of 3, 6 or 9 points for
 the current season and withdrawing the licence (last place at once, relegated at the season end, from the first division straight to the Regionalliga; for German clubs the game's licence procedure in spring can lift a withdrawal set before it).
 **Stadium** (`Verein → Eigener Verein`, tab `Stadion`): name and city, VIP places, seats and standing places, heaters, roof, running track
@@ -97,6 +100,11 @@ partner).
 **Club board** (tab `Präsidium`): president and opposition leader (first and last name, birthday; the game swaps
 both when the opposition takes over), founding date and the eternal table of the first division (games, points, goals,
 goals conceded).
+**Team spirit** (tab `Teamgeist`): will to win, mood and the opponents' respect (0 to 200 each), the bars of the
+game's team comparison; the will to win is set on top of the base the game works out from the squad.
+**Coaching staff** (tab `Trainerstab`): the club's manager and trainer; `Entlassen` makes the board dismiss a
+computer manager or trainer at the next change of week, as if most shareholders had voted for it, with or without
+shares (the club hires a successor the day after). Human managers stay in office.
 **Club identity** (`Verein → Eigener Verein`, tab `Identität`): fan name, number and kind of fans, the maximum
 fan crowd, hooligans, board, financial power, region (north/south), media city, fan friendship (kept mutual) and arch
 rival among the clubs of the same country.
@@ -105,9 +113,17 @@ chest band, striped sleeves, centre stripe, checks, diagonal stripes), the two s
 socks, with a preview of each set.
 **Season end** (`Verein → Saisonende`), for the next season end only: which clubs below the lowest played league
 rise first in the main and side countries (the game draws the rest; in Germany up to four per Regionalliga, and none in
-a German career's first season, when the Regionalligen are merged; England, France and Italy as main country and Spain
-use their own rules and are left out), and the final order of the eight-club tables of the other countries, which
+a German career's first season, when the Regionalligen are merged; in Spain as main country three clubs rise into the
+second league; England, France and Italy as main country use their own rules and are left out), and the final order of the eight-club tables of the other countries, which
 decides their champion and European places.
+**Five-year ranking** (`Verein → 5-Jahres-Wertung`): the European cups' country ranking as on the game's statistics
+page; the points of the five finished seasons and of the running one per country. A change moves the country's total
+by the same amount, and saving re-sorts the ranking like the game does at the season end.
+
+**TV money** (`Verein → Fernsehgeld`): the league TV money each club gets per season, for every league of the game's
+table (Germany, England, France, Italy, Spain and six one-league countries). A new amount applies from the next season;
+optionally the clubs of the played leagues get it in the running season too, and their bank balance changes by the
+difference.
 **Manager**: name, private wealth, board trust, popularity with the media, the public and the fans;
 contract: salary, bonuses per point, cup round and title/promotion, the bonus for reaching the season goal, years left, the
 exit clause on offers and the club's option to extend (written to the manager object and the data the game writes it back to).
@@ -126,7 +142,9 @@ club's shares gives the board's full trust in the game.
 are played (no amateur teams, no club of another human manager) at the next daily processing, as when he accepts an
 offer to start right away: he resigns, the old club gets a computer coach, and he takes over with the contract and
 season goal the new club offers, with news and a career entry. The contract runs for at least two seasons, so it
-doesn't end at the coming season end.
+doesn't end at the coming season end. Instead the club can make him an offer at the next change of week, to start
+right away or with the new season: it comes first among the game's weekly offers, in the game's offer screen with the
+club's contract, and the manager accepts or declines it there (managers with a club only).
 **Several human managers** (hot seat, up to 4): the squad, club and manager pages follow the manager
 whose turn it is; with two or more, the `Trainer` menu lists them to look at another one.
 
@@ -142,6 +160,10 @@ keyboard or numpad; the trainer has to be running).
 of its strength ("overconfidence", more likely the lower its will to win). The trainer makes that two thirds or one
 third as likely, or switches it off, by changing the factor in the game's formula (FUN_006F6FC7, four `imul` immediates);
 it applies to all teams and to computed and 3D matches.
+`Jugendtalente`: the game rolls a new youth player's talent when he joins a club (e.g. after a youth day), with better
+chances the higher the club's youth budget (at 500,000 DM: 7 % riesig, 13 % groß, 47 % mittel, 20 % klein, 13 % keins).
+The page sets an own distribution in percent for the new youth players of all clubs, shows the game's chances for the
+own club's youth budget next to it, and switches back to the game's chances.
 
 **Navigation**: the arrows at the left of the menu (or Alt+← / Alt+→) go back and forward through the pages shown.
 
@@ -197,9 +219,32 @@ Leave the `X` in place: removing it deletes the player entries again.
   stub that repeats that function's branch for an offer accepted to start right away, with the club chosen in the
   trainer: build the offer, resign, take over, copy the contract (raised to at least two seasons, as the game's offer may
   hold one and there is no negotiation) and season goal.
-- Season end: `Controller/LeagueWishes.cs` redirects the three calls of the promotion shuffle (FUN_00675630) to
-  thunks that call it and then move the wished candidates to the front of the drawn order, and the call of the final
+- Job offers: at the change of week FUN_0074F3DA rebuilds, per human manager, the clubs interested in him (up to
+  three, `0x00A3B218` for offers right away, `0x00A3B1C8` for the new season) and FUN_007553A0 makes offers from the
+  first two. `Controller/JobOffer.cs` redirects the call of FUN_007553A0 to a stub that puts the chosen club first in
+  that list.
+- Season end: `Controller/LeagueWishes.cs` redirects the four calls of the promotion shuffle (FUN_00675630; Germany
+  north and south, every other country, Spain as a side country in FUN_006B1F12) to thunks that call it and then move
+  the wished candidates to the front of the drawn order, the draw of three risers of Spain as main country
+  (FUN_00675698 in FUN_006B122E) to a thunk that puts the wished candidates into the drawn places, and the call of the final
   tables (FUN_006B2E88) to a thunk that gives the eight-club tables points in the wished order and clears all wishes.
+- TV money: at the season start (FUN_00672839) each club in a played league gets a factor from a table in the exe's
+  data (`0x008A0308`, one slot per league) times the game's money unit as planned and booked league TV money; the
+  booking is part of the bank balance. The game reloads the table from the exe whenever it starts.
+- Youth talents: the game rolls a generated player's talent in FUN_0066B128(amount), for youth players with the club's
+  youth budget (club copy `+0x1A8`). `Controller/YouthTalent.cs` redirects the youth generators' calls (FUN_0066B82C and
+  FUN_0066B9F0 to the player generator FUN_0066B6C6, FUN_0066BB26 to the roll) to a stub that rolls the talent from
+  the distribution with the game's random function, or hands on to the game's functions when it is switched off.
+- Coach dismissal: the shareholders' votes against the manager and trainer sit in the club record (`+0xB2`/`+0xB3`,
+  copy `+0x90`/`+0x91`). At the change of week FUN_00751CAD dismisses a computer manager or trainer whose share is
+  above 50 % and resets both; the game only ever fills the manager's share, from the human managers' shares.
+- Cup ban: record `+0x234` / copy `+0x38` holds the reason of a ban for the next cup match (0x20 yellow cards, 0x40
+  yellow-red card, FUN_00744DE9); the cup lineup leaves the player out (FUN_0062F66D) and the next cup match clears it
+  (FUN_00744F69). A red card in the cup bans in the league instead.
+- Eingespieltheit: the game recomputes it (club copy `+0xB40`) before every lineup page and match (FUN_00698006 →
+  FUN_0069774B). For a club the base is the players' average months since joining (up to 60, the start date of the
+  last of the clubs in the player record at `+0x20`, 0x14 bytes each, count at `+0x212`), plus position fit, friends
+  and rivals in the lineup, training and the manager's time; national teams count caps instead.
 - All addresses and field meanings are in `Controller/A3Addresses.cs`.
 
 ## Project layout
@@ -255,6 +300,8 @@ with Ascaron or the developers of *Anstoss 3*.
 
 - **Motivation** is recalculated by the game from seven factors every time it is shown
   (`FUN_0070147E`); a written value doesn't stick. Hence read-only.
+- **Eingespieltheit** is likewise recalculated before every lineup and match, so it can't be set directly; the
+  years in the club on the `Mannschaft` tab change what it is calculated from.
 - A **player info window open in the game** writes its own copy back when it is closed. Close the
   player's info window in the game before saving in the trainer.
 - Fitness: for goalkeepers the game shows a lower value than the stored one (display formula not
@@ -264,5 +311,8 @@ with Ascaron or the developers of *Anstoss 3*.
 - Hot seat: which manager has the turn is taken from the club the game has loaded as its own; not yet checked with a hot-seat career.
 - The **season end** choices (`Verein → Saisonende`) live in the running game, not in its save game; after a restart
   of the game they have to be set again.
-- Suspensions, detailed skill values, clubs from countries other than Germany: not checked yet.
+- The **TV money** table (`Verein → Fernsehgeld`) lives in the running game as well; after a restart of the game the
+  trainer sets the saved amounts again once it is connected (as long as it was kept open). Cup TV money is fixed.
+  The same goes for the distribution of **youth talents** (`Spielmechaniken → Jugendtalente`).
+- Detailed skill values, clubs from countries other than Germany: not checked yet.
 - The UI is built in code (no designer).

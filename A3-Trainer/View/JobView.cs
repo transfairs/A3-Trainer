@@ -9,7 +9,10 @@ using System.Windows.Forms;
 
 namespace A3_Trainer.View
 {
-    /// <summary>A human manager's move to another club, made by the game at the next daily processing.</summary>
+    /// <summary>
+    /// A human manager's move to another club: made at the next daily processing, or offered by the club at the next
+    /// change of week for the manager to accept in the game.
+    /// </summary>
     internal sealed class JobView : TrainerView
     {
         private readonly A3Game game;
@@ -17,6 +20,8 @@ namespace A3_Trainer.View
         private readonly Label currentClub = new Label();
         private readonly ComboBox country = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly ComboBox club = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+        private readonly ComboBox kind = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+        private readonly Label note = new Label();
         private readonly Button request = new Button { Text = "Wechsel anfordern" };
         private readonly Button reload = new Button { Text = "Neu laden" };
         private readonly Label status = new Label();
@@ -42,9 +47,28 @@ namespace A3_Trainer.View
         /// <summary>Makes the moves in the game; none disables the page.</summary>
         internal ManagerMove Moves { get; set; }
 
+        /// <summary>Has clubs make offers in the game; none leaves only the direct move.</summary>
+        internal JobOffer Offers { get; set; }
+
+        // The choices of the "Art" box, in order.
+        private const int Direct = 0, OfferNow = 1, OfferNewSeason = 2;
+
+        private static readonly string[] Notes =
+        {
+            "Der Manager tritt beim nächsten Tagesabschluss zurück und übernimmt den neuen Verein, wie bei einem " +
+            "angenommenen Angebot mit sofortigem Antritt: mit Meldungen, Eintrag in der Laufbahn und dem Vertrag " +
+            "und Saisonziel, die der neue Verein anbietet. Der alte Verein bekommt einen Trainer vom Computer.",
+            "Beim nächsten Wochenwechsel macht der Verein dem Manager ein Angebot mit sofortigem Antritt, als erstes " +
+            "der Angebote dieser Woche. Vertrag und Saisonziel legt der Verein fest; der Manager nimmt das Angebot " +
+            "im Spiel an oder lehnt es ab. Angebote bekommt nur ein Manager mit Verein.",
+            "Beim nächsten Wochenwechsel macht der Verein dem Manager ein Angebot zur neuen Saison; Angebote mit " +
+            "sofortigem Antritt gibt es in dieser Woche dann nicht. Vertrag und Saisonziel legt der Verein fest; der " +
+            "Manager nimmt das Angebot im Spiel an oder lehnt es ab. Angebote bekommt nur ein Manager mit Verein.",
+        };
+
         private void BuildLayout()
         {
-            var group = new GroupBox { Text = "Vereinswechsel", Bounds = new Rectangle(8, 6, 598, 112) };
+            var group = new GroupBox { Text = "Vereinswechsel", Bounds = new Rectangle(8, 6, 598, 138) };
             int y = 20;
             void Row(string caption, Control input)
             {
@@ -56,14 +80,15 @@ namespace A3_Trainer.View
             Row("Aktueller Verein", this.currentClub);
             Row("Land", this.country);
             Row("Neuer Verein", this.club);
+            Row("Art", this.kind);
+            this.kind.Width = 300;
+            this.kind.Items.AddRange(new object[] { "Sofort wechseln", "Angebot mit sofortigem Antritt", "Angebot zur neuen Saison" });
+            this.kind.SelectedIndex = Direct;
+            this.kind.SelectedIndexChanged += (s, e) => this.ShowKind();
             this.Controls.Add(group);
-            this.Controls.Add(new Label
-            {
-                Text = "Der Manager tritt beim nächsten Tagesabschluss zurück und übernimmt den neuen Verein, wie bei einem " +
-                       "angenommenen Angebot mit sofortigem Antritt: mit Meldungen, Eintrag in der Laufbahn und dem Vertrag " +
-                       "und Saisonziel, die der neue Verein anbietet. Der alte Verein bekommt einen Trainer vom Computer.",
-                Bounds = new Rectangle(12, 126, 590, 48),
-            });
+            this.note.SetBounds(12, 152, 590, 48);
+            this.note.Text = Notes[Direct];
+            this.Controls.Add(this.note);
 
             this.country.SelectedIndexChanged += (s, e) => this.FillClubs();
             this.request.SetBounds(8, 356, 130, 25);
@@ -79,7 +104,7 @@ namespace A3_Trainer.View
         {
             bool running = this.IsGameRunning(silent: true);
             this.own = running ? this.game.ManagerClub(this.Manager) : (ClubKey?)null;
-            this.request.Enabled = running && this.Moves != null;
+            this.request.Enabled = running && (this.Kind == Direct ? this.Moves != null : this.Offers != null);
             this.country.Items.Clear();
             this.club.Items.Clear();
             if (!running)
@@ -100,6 +125,15 @@ namespace A3_Trainer.View
             this.status.Text = this.StatusText();
         }
 
+        private int Kind => this.kind.SelectedIndex;
+
+        private void ShowKind()
+        {
+            this.note.Text = Notes[this.Kind];
+            this.request.Text = this.Kind == Direct ? "Wechsel anfordern" : "Angebot anfordern";
+            this.request.Enabled = this.own.HasValue && (this.Kind == Direct ? this.Moves != null : this.Offers != null);
+        }
+
         private void FillClubs()
         {
             this.club.Items.Clear();
@@ -112,11 +146,12 @@ namespace A3_Trainer.View
                 this.club.SelectedIndex = 0;
         }
 
-        // The outcome of the last move, else a waiting request, else nothing.
+        // The outcome of the last move or offer, else a waiting request, else nothing.
         private string StatusText()
         {
-            if (this.Moves == null)
-                return "";
+            string offer = this.OfferStatus();
+            if (offer.Length > 0 || this.Moves == null)
+                return offer;
             switch (this.Moves.TakeOutcome())
             {
                 case ManagerMove.Outcome.Done: return "Der Vereinswechsel ist vollzogen.";
@@ -129,8 +164,34 @@ namespace A3_Trainer.View
             return pending.HasValue ? $"Wechsel zu {this.game.ClubName(pending.Value)} angefordert, er geschieht beim nächsten Tagesabschluss." : "";
         }
 
+        private string OfferStatus()
+        {
+            if (this.Offers == null)
+                return "";
+            switch (this.Offers.TakeOutcome())
+            {
+                case JobOffer.Outcome.Offered: return "Das Angebot ist im Spiel eingetroffen.";
+                case JobOffer.Outcome.Taken: return "Das Angebot fiel aus: Den Verein führt ein anderer Manager.";
+                case JobOffer.Outcome.Booked: return "Das Angebot fiel aus: Zur neuen Saison steht schon ein Vereinswechsel an.";
+                case JobOffer.Outcome.SameClub: return "Das Angebot fiel aus: Der Manager arbeitet schon für diesen Verein.";
+                case JobOffer.Outcome.NoClub: return "Das Angebot fiel aus: Den Verein gibt es im Spiel nicht.";
+                case JobOffer.Outcome.NoJob: return "Das Angebot fiel aus: Angebote bekommt nur ein Manager mit Verein.";
+                case JobOffer.Outcome.Appointment: return "Das Angebot fiel aus: In dieser Woche steht schon ein anderes Angebot an.";
+            }
+            ClubKey? pending = this.Offers.Pending(this.Manager);
+            return pending.HasValue ? OfferRequested(this.game.ClubName(pending.Value), this.Offers.PendingForNewSeason(this.Manager)) : "";
+        }
+
+        private static string OfferRequested(string club, bool newSeason) =>
+            $"Angebot von {club} {(newSeason ? "zur neuen Saison" : "mit sofortigem Antritt")} angefordert, es kommt beim nächsten Wochenwechsel.";
+
         private void Request()
         {
+            if (this.Kind != Direct)
+            {
+                this.RequestOffer();
+                return;
+            }
             if (this.Moves == null || !this.own.HasValue || !(this.club.SelectedItem is ClubChoice target) || !this.IsGameRunning())
                 return;
             try
@@ -151,6 +212,38 @@ namespace A3_Trainer.View
             catch (Exception ex)
             {
                 Logger.Error("Vereinswechsel konnte nicht angefordert werden", ex);
+                this.status.Text = "Fehler beim Anfordern";
+            }
+        }
+
+        private void RequestOffer()
+        {
+            if (this.Offers == null || !this.own.HasValue || !(this.club.SelectedItem is ClubChoice target) || !this.IsGameRunning())
+                return;
+            if (this.own.Value.Country == 0)
+            {
+                this.status.Text = "Angebote bekommt nur ein Manager mit Verein.";
+                return;
+            }
+            bool newSeason = this.Kind == OfferNewSeason;
+            try
+            {
+                switch (this.Offers.Request(this.Manager, this.own.Value, target.Club, newSeason))
+                {
+                    case JobOffer.RequestResult.Requested:
+                        this.status.Text = OfferRequested(target.Text, newSeason);
+                        break;
+                    case JobOffer.RequestResult.SameClub:
+                        this.status.Text = "Der Manager arbeitet schon für diesen Verein.";
+                        break;
+                    default:
+                        this.status.Text = "Das Angebot ließ sich nicht anfordern.";
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Jobangebot konnte nicht angefordert werden", ex);
                 this.status.Text = "Fehler beim Anfordern";
             }
         }

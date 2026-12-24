@@ -237,7 +237,7 @@ namespace A3_Trainer.Tests
 
                 Assert.Equal("A3-Trainer :: Verein: 1.FV München", window.Text);
                 TabControl tabs = TestHelpers.Get<TabControl>(TestHelpers.Get<PagesView>(window, "clubPages"), "tabs");
-                Assert.Equal(new[] { "Verein", "Identität", "Trikots", "Stadion", "Finanzen", "Anlagen", "Präsidium" }, tabs.TabPages.Cast<TabPage>().Select(p => p.Text));
+                Assert.Equal(new[] { "Verein", "Identität", "Trikots", "Stadion", "Finanzen", "Anlagen", "Präsidium", "Teamgeist", "Trainerstab" }, tabs.TabPages.Cast<TabPage>().Select(p => p.Text));
                 StadiumView stadium = TestHelpers.Get<StadiumView>(window, "stadiumView");
                 Assert.Same(tabs.TabPages[3], stadium.Parent);
                 Assert.Equal("Zentralstadion", TestHelpers.Get<TextBox>(stadium, "stadiumName").Text);

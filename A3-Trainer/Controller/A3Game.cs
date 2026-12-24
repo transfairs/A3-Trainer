@@ -36,7 +36,7 @@ namespace A3_Trainer.Controller
         /// <summary>The game's current date, or null if the calendar isn't set up (no game loaded).</summary>
         internal GameDate? Today()
         {
-            int day = this.ReadUInt16(A3Addresses.CalendarBase) + (short)this.ReadUInt16(A3Addresses.DayCounter);
+            int day = this.ReadUInt16(A3Addresses.CalendarBase);
             byte[] entry = this.memory.Read(A3Addresses.Calendar + (uint)(day * 4), 4);
             if (entry == null)
                 return null;
@@ -45,6 +45,58 @@ namespace A3_Trainer.Controller
             if (year < 1900 || dayOfYear < 0 || dayOfYear > 365)
                 return null;
             return GameDate.FromDayOfYear(year, dayOfYear);
+        }
+
+        /// <summary>The five-year ranking in rank order (empty without a game).</summary>
+        internal List<CountryRanking> ReadCountryRanking()
+        {
+            var ranking = new List<CountryRanking>();
+            byte[] data = this.memory.Read(A3Addresses.CountryRanking, A3Addresses.CountryRankingSlots * A3Addresses.CountryRankingSize);
+            if (data == null)
+                return ranking;
+            for (int i = 0; i < A3Addresses.CountryRankingSlots; i++)
+            {
+                var entry = new CountryRanking { Country = BitConverter.ToInt16(data, i * A3Addresses.CountryRankingSize) };
+                Array.Copy(data, i * A3Addresses.CountryRankingSize, entry.Data, 0, A3Addresses.CountryRankingSize);
+                ranking.Add(entry);
+            }
+            return ranking;
+        }
+
+        /// <summary>
+        /// Writes the points that changed from <paramref name="original"/> to <paramref name="edited"/> into the game's
+        /// current table, moves those countries' totals by the change and sorts the table as the game does at the season end.
+        /// Returns the new order.
+        /// </summary>
+        internal List<CountryRanking> SaveCountryRanking(List<CountryRanking> original, List<CountryRanking> edited)
+        {
+            List<CountryRanking> table = this.ReadCountryRanking();
+            foreach (CountryRanking entry in edited)
+            {
+                CountryRanking was = original.Find(e => e.Country == entry.Country);
+                CountryRanking now = table.Find(e => e.Country == entry.Country);
+                if (was == null || now == null || !entry.PointsDiffer(was))
+                    continue;
+                CountryRanking before = now.Clone();
+                for (int season = 0; season < CountryRanking.Seasons; season++)
+                    now.SetSeason(season, entry.Season(season));
+                now.Current = entry.Current;
+                now.UpdateTotal(before);
+            }
+            // As FUN_00423BD5: each place takes the best of the rest, swapping on a higher total only.
+            for (int i = 0; i < table.Count; i++)
+                for (int j = i + 1; j < table.Count; j++)
+                    if (table[i].Total < table[j].Total)
+                    {
+                        CountryRanking swap = table[i];
+                        table[i] = table[j];
+                        table[j] = swap;
+                    }
+            byte[] data = new byte[table.Count * A3Addresses.CountryRankingSize];
+            for (int i = 0; i < table.Count; i++)
+                table[i].Data.CopyTo(data, i * A3Addresses.CountryRankingSize);
+            this.memory.Write(A3Addresses.CountryRanking, data);
+            return table;
         }
 
         /// <summary>The club of the manager whose turn it is, or null if no career is loaded.</summary>
@@ -148,17 +200,27 @@ namespace A3_Trainer.Controller
         /// Sets condition and/or freshness (hundredths; null leaves it) of every player of the club whose
         /// value differs, in the working copy and the record. Returns how many players were changed.
         /// </summary>
-        internal int SetTeamFitness(ClubKey club, int? condition, int? freshness)
+        internal int SetTeamFitness(ClubKey club, int? condition, int? freshness) =>
+            this.SetTeamValues(club, new TeamValues { Condition = condition, Freshness = freshness });
+
+        /// <summary>
+        /// Sets the fields of <paramref name="values"/> for every player of the club, in the working copy and the
+        /// record; players who already have them stay untouched. Age and years in the club count on the game's current
+        /// date.
+        /// Returns how many players were changed.
+        /// </summary>
+        internal int SetTeamValues(ClubKey club, TeamValues values)
         {
+            GameDate? today = values.NeedsToday ? this.Today() : null;
             int changed = 0;
             foreach (Player player in this.ReadPlayers(club))
             {
                 Player edited = player.Clone();
-                if (condition.HasValue)
-                    edited.Condition = condition.Value;
-                if (freshness.HasValue)
-                    edited.Freshness = freshness.Value;
-                if (edited.Condition == player.Condition && edited.Freshness == player.Freshness)
+                values.ApplyTo(edited, today);
+                if (edited.Strength == player.Strength && edited.Talent == player.Talent && edited.FormBase == player.FormBase &&
+                    edited.BirthDate.Equals(player.BirthDate) && edited.ContractEndYear == player.ContractEndYear &&
+                    edited.Condition == player.Condition && edited.Freshness == player.Freshness &&
+                    edited.JoinedClub.Equals(player.JoinedClub))
                     continue;
                 this.SavePlayer(player, edited);
                 changed++;
@@ -426,9 +488,9 @@ namespace A3_Trainer.Controller
                 ShortName = this.ReadString(club + A3Addresses.ClubShortName, A3Addresses.ClubShortNameSize),
                 City = this.ReadString(club + A3Addresses.ClubCity, A3Addresses.ClubNameSize),
                 SeasonStartMoney = (int)this.ReadUInt32(finances + A3Addresses.ClubSeasonStartMoney),
-                HasAdsContract = this.ReadByte(finances + A3Addresses.ClubAdsContract) != 0,
+                AdsYears = this.ReadByte(finances + A3Addresses.ClubAdsYears),
                 Ads = (int)this.ReadUInt32(finances + A3Addresses.ClubAds),
-                HasOutfitter = this.ReadByte(finances + A3Addresses.ClubOutfitterContract) != 0,
+                OutfitterYears = this.ReadByte(finances + A3Addresses.ClubOutfitterYears),
                 Outfitter = (int)this.ReadUInt32(finances + A3Addresses.ClubOutfitter),
                 // The loaded club's working copy is what the game uses; both hold the same otherwise.
                 Image = this.ReadByte(copy != 0 ? copy + A3Addresses.ClubCopyImage : club + A3Addresses.ClubImage),
@@ -472,6 +534,7 @@ namespace A3_Trainer.Controller
             // The club's values live in its record and, while the game has it loaded, in the working copy.
             if (edited.Image == original.Image && edited.Trouble == original.Trouble && edited.Licence == original.Licence && edited.SeasonStartMoney == original.SeasonStartMoney &&
                 edited.Ads == original.Ads && edited.Outfitter == original.Outfitter &&
+                edited.AdsYears == original.AdsYears && edited.OutfitterYears == original.OutfitterYears &&
                 edited.Name == original.Name && edited.ShortName == original.ShortName && edited.City == original.City)
                 return;
             uint? club = this.ClubAddress(edited.Key);
@@ -513,6 +576,8 @@ namespace A3_Trainer.Controller
                 WriteDword(finances + A3Addresses.ClubSeasonStartMoney, original.SeasonStartMoney, edited.SeasonStartMoney);
                 WriteDword(finances + A3Addresses.ClubAds, original.Ads, edited.Ads);
                 WriteDword(finances + A3Addresses.ClubOutfitter, original.Outfitter, edited.Outfitter);
+                WriteByte(finances + A3Addresses.ClubAdsYears, original.AdsYears, edited.AdsYears);
+                WriteByte(finances + A3Addresses.ClubOutfitterYears, original.OutfitterYears, edited.OutfitterYears);
             }
 
             void WriteDword(uint address, int was, int now)
@@ -972,6 +1037,14 @@ namespace A3_Trainer.Controller
                 this.memory.Write(finances + A3Addresses.ClubOverdraft, value);
         }
 
+        /// <summary>The club's youth budget of the season (DM), or null if the key names no club.</summary>
+        internal int? YouthBudget(ClubKey key)
+        {
+            List<uint> blocks = this.FinanceBlocks(key);
+            byte[] budget = blocks.Count > 0 ? this.memory.Read(blocks[0] + A3Addresses.ClubYouthBudget, 4) : null;
+            return budget == null ? (int?)null : BitConverter.ToInt32(budget, 0);
+        }
+
         /// <summary>
         /// Ends the club's running loans without paying them back: the loans count as money in, so their sum moves to the
         /// wealth at the start of the season and the bank balance stays as it was. Returns the DM forgiven.
@@ -1414,6 +1487,41 @@ namespace A3_Trainer.Controller
                 if (now != was)
                     this.memory.Write(club + (uint)offset, BitConverter.GetBytes(now));
             }
+        }
+
+        /// <summary>Will to win, mood and respect of a club, or null if there is no such club.</summary>
+        internal ClubSpirit ReadSpirit(ClubKey key)
+        {
+            uint? record = this.ClubAddress(key);
+            if (!record.HasValue)
+                return null;
+            uint club = record.Value;
+            // The loaded club's working copy is what the game uses; the will to win lives only in the record.
+            uint copy = this.ClubCopy(key);
+            return new ClubSpirit
+            {
+                Key = key,
+                WinningBase = (short)this.ReadUInt16(club + A3Addresses.ClubWinningBase),
+                WinningBonus = (short)this.ReadUInt16(club + A3Addresses.ClubWinningBonus),
+                Mood = this.ReadByte(copy != 0 ? copy + A3Addresses.ClubCopyMood : club + A3Addresses.ClubMood),
+                Respect = (short)this.ReadUInt16(copy != 0 ? copy + A3Addresses.ClubCopyRespect : club + A3Addresses.ClubRespect),
+            };
+        }
+
+        /// <summary>Writes the will to win, mood and respect that changed, to the record and the loaded working copy.</summary>
+        internal void SaveSpirit(ClubSpirit original, ClubSpirit edited)
+        {
+            uint club = this.ClubAddress(edited.Key).Value;
+            if (edited.WinningBonus != original.WinningBonus)
+                this.memory.Write(club + A3Addresses.ClubWinningBonus, BitConverter.GetBytes((short)edited.WinningBonus));
+            this.WriteClubField(edited.Key, A3Addresses.ClubMood, A3Addresses.ClubCopyMood, original.Mood, edited.Mood);
+            if (edited.Respect == original.Respect)
+                return;
+            byte[] respect = BitConverter.GetBytes((short)edited.Respect);
+            this.memory.Write(club + A3Addresses.ClubRespect, respect);
+            uint copy = this.ClubCopy(edited.Key);
+            if (copy != 0)
+                this.memory.Write(copy + A3Addresses.ClubCopyRespect, respect);
         }
 
         private BoardMember ReadBoardMember(uint address) => new BoardMember

@@ -127,6 +127,8 @@ namespace A3_Trainer.Controller
 
             foreach (SeasonStat stat in SeasonStat.All)
                 record[stat.Record] &= unchecked((byte)~stat.Mask);
+            record[RecordOffset.LeagueBanReason] = 0;
+            Word(RecordOffset.LeagueBanUntil, 0);
             Word(RecordOffset.Condition, 10000);
             Word(RecordOffset.Freshness, 10000);
             record[RecordOffset.FormBase] = 10;

@@ -70,10 +70,16 @@ namespace A3_Trainer.Controller
         {
             int Byte(int o) => data[offset + o];
             int Word(int o) => BitConverter.ToUInt16(data, offset + o);
+            int stations = Word(RecordOffset.StationCount);
+            if (stations > RecordOffset.MaxStations)
+                stations = 0;
+            int joined = RecordOffset.Stations + (stations - 1) * RecordOffset.StationSize;
 
             return new Player
             {
                 Index = index,
+                Stations = stations,
+                JoinedClub = stations > 0 ? new GameDate(Word(joined + 2), Byte(joined + 1), Byte(joined)) : default(GameDate),
                 ClubCountry = Byte(RecordOffset.ClubCountry),
                 ClubNumber = Byte(RecordOffset.ClubNumber),
                 YouthTeam = Byte(RecordOffset.YouthTeam),
@@ -125,6 +131,7 @@ namespace A3_Trainer.Controller
                 ContractEndYear = Word(RecordOffset.ContractEnd),
                 ContractFlags = Word(RecordOffset.ContractFlags),
                 SeasonStats = SeasonStat.All.Select(s => Byte(s.Record)).ToArray(),
+                LeagueBanReason = Byte(RecordOffset.LeagueBanReason),
             };
         }
 
@@ -163,6 +170,7 @@ namespace A3_Trainer.Controller
             player.NationalTeam = Byte(CompactOffset.NationalTeam);
             player.Morale = Byte(CompactOffset.Morale);
             player.SeasonStats = SeasonStat.All.Select((s, i) => s.Compact >= 0 ? Byte(s.Compact) : player.SeasonStats[i]).ToArray();
+            player.LeagueBanReason = Byte(CompactOffset.LeagueBanReason);
         }
 
         /// <summary>
@@ -197,6 +205,22 @@ namespace A3_Trainer.Controller
                 if (edited.SeasonStats[i] != original.SeasonStats[i])
                     Write(SeasonStat.All[i].Record, SeasonStat.All[i].Compact, edited.SeasonStats[i], 1);
 
+            // An edited league ban is settled: no pending verdict any more. Lifted, it goes as the game ends one; a new
+            // one without a reason counts as a yellow-card ban, so that the season page shows its matches.
+            int ban = Array.IndexOf(SeasonStat.All, SeasonStat.LeagueBan);
+            int matches = edited.SeasonStats[ban] & SeasonStat.LeagueBan.Mask;
+            if (matches != (original.SeasonStats[ban] & SeasonStat.LeagueBan.Mask))
+            {
+                Write(SeasonStat.LeagueBan.Record, SeasonStat.LeagueBan.Compact, matches, 1);
+                if (matches == 0)
+                {
+                    Write(RecordOffset.LeagueBanReason, CompactOffset.LeagueBanReason, 0, 1);
+                    Write(RecordOffset.LeagueBanUntil, CompactOffset.LeagueBanUntil, 0, 2);
+                }
+                else if ((edited.LeagueBanReason & LeagueBanReasons) == 0)
+                    Write(RecordOffset.LeagueBanReason, CompactOffset.LeagueBanReason, edited.LeagueBanReason | YellowCardBan, 1);
+            }
+
             if (edited.ContractEndYear != original.ContractEndYear)
             {
                 writes.Add(new MemoryWrite(record + RecordOffset.ContractEnd, BitConverter.GetBytes((ushort)edited.ContractEndYear)));
@@ -215,6 +239,16 @@ namespace A3_Trainer.Controller
                 writes.Add(new MemoryWrite(record + RecordOffset.BirthDay, date));
                 if (compact != 0)
                     writes.Add(new MemoryWrite(compact + CompactOffset.BirthDate, (byte[])date.Clone()));
+            }
+
+            // The clubs exist only in the record.
+            if (!edited.JoinedClub.Equals(original.JoinedClub) && edited.Stations > 0 && edited.Stations <= RecordOffset.MaxStations)
+            {
+                byte[] date = new byte[4];
+                date[0] = (byte)edited.JoinedClub.Day;
+                date[1] = (byte)edited.JoinedClub.Month;
+                BitConverter.GetBytes((ushort)edited.JoinedClub.Year).CopyTo(date, 2);
+                writes.Add(new MemoryWrite(record + (uint)(RecordOffset.Stations + (edited.Stations - 1) * RecordOffset.StationSize), date));
             }
 
             // Reputation (bits 0-1), foot (bits 2-3) and the status flags only exist in the record; the
@@ -288,6 +322,10 @@ namespace A3_Trainer.Controller
 
             return writes;
         }
+
+        // Reason bits of the league ban (RecordOffset.LeagueBanReason): red, yellow-red, yellow cards.
+        private const int LeagueBanReasons = 0xE0;
+        private const int YellowCardBan = 0x20;
 
         private static int SetFlag(int value, int flag, bool was, bool now) =>
             was == now ? value : now ? value | flag : value & ~flag;

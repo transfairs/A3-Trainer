@@ -24,6 +24,10 @@ namespace A3_Trainer.Model
         internal int ClubNumber { get; set; }
         /// <summary>Date of birth (invalid for empty slots).</summary>
         internal GameDate BirthDate { get; set; }
+        /// <summary>Number of clubs in the player's record (Controller.RecordOffset.StationCount); 0 if unreadable.</summary>
+        internal int Stations { get; set; }
+        /// <summary>The day the player joined the current club (start of the last station); invalid without one.</summary>
+        internal GameDate JoinedClub { get; set; }
         /// <summary>Nationality (country number).</summary>
         internal int Nationality { get; set; }
         /// <summary>0 = none.</summary>
@@ -142,6 +146,9 @@ namespace A3_Trainer.Model
 
         /// <summary>Whether the player is injured: from the working copy's days if loaded, else from the record.</summary>
         internal bool IsInjured => this.HasWorkingCopy ? this.InjuryDays > 0 : this.RecordInjured;
+
+        /// <summary>Reason bits of the league ban (Controller.RecordOffset.LeagueBanReason).</summary>
+        internal int LeagueBanReason { get; set; }
 
         /// <summary>The bytes of the season statistics (Controller.SeasonStat.All), including their game state bits.</summary>
         internal int[] SeasonStats { get; set; } = new int[Controller.SeasonStat.All.Length];

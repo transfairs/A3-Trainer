@@ -104,6 +104,18 @@ namespace A3_Trainer.Tests
         }
 
         [Fact]
+        public void Today_IsTheCalendarDay_ThePointerStandsOn_WithoutAddingTheSeasonDays()
+        {
+            // As live on 19.9.1999: 77 days into the season, the pointer already moved on to day 261.
+            FakeGameMemory m = Career();
+            m.PutUInt16(A3Addresses.DayCounter, 77);
+            m.PutUInt16(A3Addresses.CalendarBase, 261);
+            m.Put(A3Addresses.Calendar + 261 * 4, 0xCF, 0x07, 0x05, 0x01);
+
+            Assert.Equal("19.9.1999", new A3Game(m).Today().Value.ToString());
+        }
+
+        [Fact]
         public void OwnClub_IsManager1sClub_AndNullWithoutACareer()
         {
             FakeGameMemory m = Career();

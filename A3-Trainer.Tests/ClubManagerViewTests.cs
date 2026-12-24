@@ -164,7 +164,7 @@ namespace A3_Trainer.Tests
             m.PutUInt32(A3Addresses.ClubCache + A3Addresses.ClubCacheObject, copy);
             m.Map(copy, 0x1390);
             m.PutUInt32(copyFinances + A3Addresses.ClubSeasonStartMoney, 10000000);
-            m.Put(copyFinances + A3Addresses.ClubAdsContract, 1);
+            m.Put(copyFinances + A3Addresses.ClubAdsYears, 1);
             m.PutUInt32(copyFinances + A3Addresses.ClubAds, 1344000);
             m.PutUInt32(copyFinances + A3Addresses.ClubOutfitter, 7200000); // no outfitter contract
             using (var view = new ClubView(Attached(), new A3Game(m)) { Club = new ClubKey(14, 1) })
@@ -177,14 +177,38 @@ namespace A3_Trainer.Tests
                 Assert.True(ads.Enabled);
                 Assert.Equal(7200000, outfitter.Value);
                 Assert.False(outfitter.Enabled);
+                NumericUpDown adsYears = TestHelpers.Get<NumericUpDown>(view, "adsYears");
+                NumericUpDown outfitterYears = TestHelpers.Get<NumericUpDown>(view, "outfitterYears");
+                Assert.Equal(1, adsYears.Value);
+                Assert.True(adsYears.Enabled);
+                Assert.False(outfitterYears.Enabled);
 
                 ads.Value = 2000000;
+                adsYears.Value = 3;
+                outfitterYears.Value = 2;  // no contract: stays without one
                 Click(view, "save");
 
+                Assert.Equal(new byte[] { 3 }, m.WrittenAt(club + A3Addresses.ClubAdsYears));
+                Assert.Equal(new byte[] { 3 }, m.WrittenAt(copyFinances + A3Addresses.ClubAdsYears));
+                Assert.Null(m.WrittenAt(copyFinances + A3Addresses.ClubOutfitterYears));
+                Assert.Equal(0, outfitterYears.Value);
+
+                adsYears.Value = 0;  // a running contract keeps at least one year
+                Click(view, "save");
+                Assert.Equal(new byte[] { 1 }, m.WrittenAt(copyFinances + A3Addresses.ClubAdsYears));
                 Assert.Equal(BitConverter.GetBytes(2000000), m.WrittenAt(club + A3Addresses.ClubAds));
                 Assert.Equal(BitConverter.GetBytes(2000000), m.WrittenAt(copyFinances + A3Addresses.ClubAds));
                 Assert.Null(m.WrittenAt(copyFinances + A3Addresses.ClubOutfitter));
                 Assert.Null(m.WrittenAt(copyFinances + A3Addresses.ClubSeasonStartMoney));
+
+                // With an outfitter contract its years are editable too.
+                m.Put(copyFinances + A3Addresses.ClubOutfitterYears, 2);
+                view.RefreshValues();
+                Assert.True(outfitter.Enabled);
+                Assert.True(outfitterYears.Enabled);
+                outfitterYears.Value = 4;
+                Click(view, "save");
+                Assert.Equal(new byte[] { 4 }, m.WrittenAt(copyFinances + A3Addresses.ClubOutfitterYears));
             }
         });
 

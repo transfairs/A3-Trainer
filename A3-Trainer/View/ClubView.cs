@@ -18,6 +18,8 @@ namespace A3_Trainer.View
         private readonly NumericUpDown seasonStartMoney = Money();
         private readonly NumericUpDown ads = Money();
         private readonly NumericUpDown outfitter = Money();
+        private readonly NumericUpDown adsYears = Years();
+        private readonly NumericUpDown outfitterYears = Years();
         private readonly NumericUpDown image = new NumericUpDown { Minimum = 0, Maximum = 255 };
         private readonly Label imageLevel = new Label();
         private readonly NumericUpDown trouble = new NumericUpDown { Minimum = 0, Maximum = Tables.AssociationTroubleMask };
@@ -68,8 +70,16 @@ namespace A3_Trainer.View
             ClubRow("Kurzname", this.clubShortName);
             ClubRow("Stadt", this.clubCity);
             ClubRow("Vermögen Saisonbeginn (DM)", this.seasonStartMoney);
-            ClubRow("Bandenwerbung (DM/Saison)", this.ads);
-            ClubRow("Ausrüster (DM/Saison)", this.outfitter);
+            // The contract's years left next to its amount.
+            void Contract(string caption, NumericUpDown amount, NumericUpDown years)
+            {
+                club.Controls.Add(new Label { Text = "Laufzeit (Jahre)", Bounds = new Rectangle(370, y + 3, 100, 18) });
+                years.SetBounds(474, y, 60, 21);
+                club.Controls.Add(years);
+                ClubRow(caption, amount);
+            }
+            Contract("Bandenwerbung (DM/Saison)", this.ads, this.adsYears);
+            Contract("Ausrüster (DM/Saison)", this.outfitter, this.outfitterYears);
             Rated("Vereinsimage (10 bis 50)", this.image, this.imageLevel, Tables.ClubImage);
             Rated("Ärger mit dem Verband (0 bis 31)", this.trouble, this.troubleLevel, Tables.Association);
             this.deduction.Items.AddRange(Tables.PointDeductions);
@@ -107,9 +117,11 @@ namespace A3_Trainer.View
             this.seasonStartMoney.Value = this.shown.SeasonStartMoney;
             // Without a contract the game doesn't use the amount (boards are then paid one by one).
             this.ads.Value = this.shown.Ads;
-            this.ads.Enabled = this.shown.HasAdsContract;
+            this.ads.Enabled = this.adsYears.Enabled = this.shown.HasAdsContract;
+            this.adsYears.Value = Math.Min(this.shown.AdsYears, this.adsYears.Maximum);
             this.outfitter.Value = this.shown.Outfitter;
-            this.outfitter.Enabled = this.shown.HasOutfitter;
+            this.outfitter.Enabled = this.outfitterYears.Enabled = this.shown.HasOutfitter;
+            this.outfitterYears.Value = Math.Min(this.shown.OutfitterYears, this.outfitterYears.Maximum);
             this.image.Value = this.shown.Image;
             this.trouble.Value = this.shown.Trouble & Tables.AssociationTroubleMask;
             this.imageLevel.Text = Tables.ClubImage(this.shown.Image);
@@ -128,6 +140,11 @@ namespace A3_Trainer.View
             edited.SeasonStartMoney = (int)this.seasonStartMoney.Value;
             edited.Ads = (int)this.ads.Value;
             edited.Outfitter = (int)this.outfitter.Value;
+            // Without a contract there is no partner to run it with, so the years stay 0; a running one keeps at least one.
+            if (this.shown.HasAdsContract)
+                edited.AdsYears = Math.Max(1, (int)this.adsYears.Value);
+            if (this.shown.HasOutfitter)
+                edited.OutfitterYears = Math.Max(1, (int)this.outfitterYears.Value);
             // An emptied name stays as it was.
             edited.Name = Filled(this.clubName.Text, this.shown.Name);
             edited.ShortName = Filled(this.clubShortName.Text, this.shown.ShortName);
@@ -153,6 +170,9 @@ namespace A3_Trainer.View
         }
 
         private static string Filled(string text, string old) => text.Trim().Length > 0 ? text.Trim() : old;
+
+        /// <summary>Years left on a sponsor contract; 0 shows that there is none.</summary>
+        private static NumericUpDown Years() => new NumericUpDown { Minimum = 0, Maximum = 99 };
 
         /// <summary>A money input: whole DM, thousands separators, steps of 100,000.</summary>
         internal static NumericUpDown Money() => new NumericUpDown

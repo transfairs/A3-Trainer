@@ -92,9 +92,13 @@
     <Compile Include="Controller\SpeedKeys.cs" />
     <Compile Include="Controller\TransferInjector.cs" />
     <Compile Include="Controller\X86.cs" />
+    <Compile Include="Controller\JobOffer.cs" />
     <Compile Include="Controller\ManagerMove.cs" />
     <Compile Include="Controller\LeagueWishes.cs" />
+    <Compile Include="Controller\YouthTalent.cs" />
     <Compile Include="Controller\A3Game.Leagues.cs" />
+    <Compile Include="Controller\A3Game.TvMoney.cs" />
+    <Compile Include="Controller\A3Game.Staff.cs" />
     <Compile Include="MainWindow.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -102,12 +106,17 @@
     <Compile Include="Model\GameDate.cs" />
     <Compile Include="Model\Player.cs" />
     <Compile Include="Model\ClubBoard.cs" />
+    <Compile Include="Model\ClubSpirit.cs" />
+    <Compile Include="Model\CountryRanking.cs" />
+    <Compile Include="Model\TvLeague.cs" />
+    <Compile Include="Model\ClubStaff.cs" />
     <Compile Include="Model\ClubFinances.cs" />
     <Compile Include="Model\ClubIdentity.cs" />
     <Compile Include="Model\ClubJerseys.cs" />
     <Compile Include="Model\ManagerCareer.cs" />
     <Compile Include="Model\ManagerPerson.cs" />
     <Compile Include="Model\Stadium.cs" />
+    <Compile Include="Model\TeamValues.cs" />
     <Compile Include="Model\Investments.cs" />
     <Compile Include="Model\Stocks.cs" />
     <Compile Include="Model\Tables.cs" />
@@ -119,6 +128,21 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="View\BoardView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\TvMoneyView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\YouthTalentView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\StaffView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\RankingView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\SpiritView.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="View\CareerView.cs">

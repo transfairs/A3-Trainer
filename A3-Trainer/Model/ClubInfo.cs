@@ -44,12 +44,16 @@ namespace A3_Trainer.Model
         internal string City { get; set; } = "";
         /// <summary>DM; the bank balance is this plus the season's result so far.</summary>
         internal int SeasonStartMoney { get; set; }
+        /// <summary>Seasons left on the advertising boards contract; 0 without one.</summary>
+        internal int AdsYears { get; set; }
         /// <summary>Whether the club has a contract for its advertising boards.</summary>
-        internal bool HasAdsContract { get; set; }
+        internal bool HasAdsContract => this.AdsYears != 0;
         /// <summary>DM per season from the advertising boards contract.</summary>
         internal int Ads { get; set; }
+        /// <summary>Seasons left on the outfitter contract; 0 without one.</summary>
+        internal int OutfitterYears { get; set; }
         /// <summary>Whether the club has an outfitter.</summary>
-        internal bool HasOutfitter { get; set; }
+        internal bool HasOutfitter => this.OutfitterYears != 0;
         /// <summary>DM per season from the outfitter.</summary>
         internal int Outfitter { get; set; }
         /// <summary>Club image, 10 to 50 (Tables.ClubImage).</summary>

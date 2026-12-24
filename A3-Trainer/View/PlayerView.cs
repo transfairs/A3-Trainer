@@ -108,9 +108,16 @@ namespace A3_Trainer.View
         private readonly Button save = new Button { Text = "Speichern" };
         private readonly Button reload = new Button { Text = "Neu laden" };
         private readonly Label status = new Label();
-        // The whole team's condition and freshness: set once, or frozen (written back every second).
-        private readonly NumericUpDown teamCondition = Number(0, 100);
-        private readonly NumericUpDown teamFreshness = Number(0, 100);
+        // Values for the whole squad: a filled field is set for every player, an empty one stays; condition and
+        // freshness can also be frozen (written back every second).
+        private readonly TextBox teamStrength = new TextBox();
+        private readonly ComboBox teamTalent = DropDown(new[] { "" }.Concat(Tables.Talents));
+        private readonly TextBox teamForm = new TextBox();
+        private readonly TextBox teamAge = new TextBox();
+        private readonly TextBox teamContractEnd = new TextBox();
+        private readonly TextBox teamYearsAtClub = new TextBox();
+        private readonly TextBox teamCondition = new TextBox();
+        private readonly TextBox teamFreshness = new TextBox();
         private readonly CheckBox freezeCondition = new CheckBox { Text = "einfrieren" };
         private readonly CheckBox freezeFreshness = new CheckBox { Text = "einfrieren" };
         private readonly Button teamApply = new Button { Text = "Für alle setzen" };
@@ -192,6 +199,7 @@ namespace A3_Trainer.View
             this.tabs.TabPages.Add(this.TraitsPage());
             this.tabs.TabPages.Add(this.HealthPage());
             this.tabs.TabPages.Add(this.ConditionPage());
+            this.tabs.TabPages.Add(this.TeamPage());
             this.tabs.TabPages.Add(this.SeasonPage());
             this.tabs.TabPages.Add(this.ContractPage());
             this.tabs.TabPages.Add(this.PrivatePage());
@@ -434,17 +442,37 @@ namespace A3_Trainer.View
             Row(group, y, "Verletzung", this.injuryValue, 140);
             this.heal.SetBounds(270, y, 75, 23);
             group.Controls.Add(this.heal);
+            return page;
+        }
 
-            GroupBox team = this.teamGroup = Group(page, "Ganze Mannschaft", 188, 104);
-            y = 20;
+        // Values for every player in the list, as the A2G trainer's team page.
+        private TabPage TeamPage()
+        {
+            var page = new TabPage("Mannschaft");
+            GroupBox team = this.teamGroup = Group(page, "Ganze Mannschaft", 6, 296);
+            team.Controls.Add(new Label
+            {
+                Text = "Ausgefüllte Felder gelten für alle Spieler der Liste, leere bleiben unverändert.",
+                Bounds = new Rectangle(10, 18, 340, 30),
+            });
+            int y = 50;
+            void Field(string caption, Control input, string hint)
+            {
+                team.Controls.Add(new Label { Text = hint, Bounds = new Rectangle(200, y + 3, 150, 18) });
+                y = Row(team, y, caption, input, 70);
+            }
+            Field("Stärke", this.teamStrength, $"1 bis {Tables.MaxStrength}");
+            y = Row(team, y, "Talent", this.teamTalent, 80);
+            Field("Form", this.teamForm, $"0 bis {Tables.MaxFormBase}, Start 10");
+            Field("Alter", this.teamAge, "Jahre, Geburtstag bleibt");
+            Field("Vertrag bis", this.teamContractEnd, "30.6. des Jahres");
+            Field("Im Verein seit", this.teamYearsAtClub, "Jahre (Eingespieltheit)");
             this.freezeCondition.SetBounds(200, y + 1, 100, 20);
             y = Row(team, y, "Kondition", this.teamCondition, 70);
             this.freezeFreshness.SetBounds(200, y + 1, 100, 20);
             y = Row(team, y, "Frische", this.teamFreshness, 70);
-            this.teamApply.SetBounds(115, y, 110, 23);
+            this.teamApply.SetBounds(115, y + 4, 110, 23);
             team.Controls.AddRange(new Control[] { this.freezeCondition, this.freezeFreshness, this.teamApply });
-            this.teamCondition.Value = 100;
-            this.teamFreshness.Value = 100;
             this.teamApply.Click += (s, e) => this.SetTeam();
             this.freezeCondition.CheckedChanged += (s, e) => this.FreezeChanged();
             this.freezeFreshness.CheckedChanged += (s, e) => this.FreezeChanged();
@@ -459,9 +487,9 @@ namespace A3_Trainer.View
             int half = (SeasonStat.All.Length + 1) / 2;
             for (int i = 0; i < SeasonStat.All.Length; i++)
             {
-                int x = i < half ? 10 : 184, y = 16 + (i % half) * 24;
+                int x = i < half ? 10 : 184, y = 16 + (i % half) * 23;
                 group.Controls.Add(new Label { Text = SeasonStat.All[i].Caption, Bounds = new Rectangle(x, y + 3, 118, 18) });
-                this.seasonStats[i] = Number(0, SeasonStat.All[i].Mask);
+                this.seasonStats[i] = Number(0, SeasonStat.All[i].Maximum);
                 this.seasonStats[i].SetBounds(x + 120, y, 48, 21);
                 group.Controls.Add(this.seasonStats[i]);
             }
@@ -714,10 +742,16 @@ namespace A3_Trainer.View
         {
             if (!this.club.HasValue || !this.IsGameRunning())
                 return;
+            TeamValues values = this.EnteredTeamValues(out string problem);
+            if (values == null)
+            {
+                this.status.Text = problem;
+                return;
+            }
             try
             {
-                int changed = this.game.SetTeamFitness(this.club.Value, (int)this.teamCondition.Value * 100, (int)this.teamFreshness.Value * 100);
-                Logger.Debug($"Kondition/Frische für {changed} Spieler von {this.club.Value} gesetzt");
+                int changed = this.game.SetTeamValues(this.club.Value, values);
+                Logger.Debug($"Mannschaftswerte für {changed} Spieler von {this.club.Value} gesetzt");
                 this.RefreshList();
                 this.status.Text = $"{changed} Spieler geändert";
             }
@@ -728,9 +762,53 @@ namespace A3_Trainer.View
             }
         }
 
-        // Freezing holds the club shown when it was switched on; showing another club ends it.
+        // The values entered on the team page, or null with the reason if a field is out of range or all are empty.
+        private TeamValues EnteredTeamValues(out string problem)
+        {
+            var values = new TeamValues();
+            string error = null;
+            int? Field(TextBox box, int min, int max, string name)
+            {
+                string text = box.Text.Trim();
+                if (error != null || text.Length == 0)
+                    return null;
+                if (int.TryParse(text, out int value) && value >= min && value <= max)
+                    return value;
+                error = $"{name}: {min} bis {max}";
+                return null;
+            }
+            values.Strength = Field(this.teamStrength, 1, Tables.MaxStrength, "Stärke");
+            values.Talent = this.teamTalent.SelectedIndex > 0 ? this.teamTalent.SelectedIndex - 1 : (int?)null;
+            values.FormBase = Field(this.teamForm, 0, Tables.MaxFormBase, "Form");
+            values.Age = Field(this.teamAge, 14, 50, "Alter");
+            values.ContractEndYear = Field(this.teamContractEnd, 1990, 2100, "Vertrag bis");
+            values.YearsAtClub = Field(this.teamYearsAtClub, 0, 20, "Im Verein seit");
+            values.Condition = Field(this.teamCondition, 0, 100, "Kondition") * 100;
+            values.Freshness = Field(this.teamFreshness, 0, 100, "Frische") * 100;
+            if (error == null && values.IsEmpty)
+                error = "Kein Wert eingetragen";
+            problem = error;
+            return error == null ? values : null;
+        }
+
+        // A percentage typed into a team field, in hundredths, or null if it isn't one.
+        private static int? Percent(TextBox box) =>
+            int.TryParse(box.Text.Trim(), out int value) && value >= 0 && value <= 100 ? value * 100 : (int?)null;
+
+        // Freezing holds the club shown when it was switched on; showing another club ends it. A freeze box
+        // needs a value in its field.
         private void FreezeChanged()
         {
+            CheckBox[] checks = { this.freezeCondition, this.freezeFreshness };
+            TextBox[] boxes = { this.teamCondition, this.teamFreshness };
+            for (int i = 0; i < checks.Length; i++)
+            {
+                if (checks[i].Checked && !Percent(boxes[i]).HasValue)
+                {
+                    checks[i].Checked = false;
+                    this.status.Text = "Zum Einfrieren 0 bis 100 eintragen";
+                }
+            }
             bool any = this.freezeCondition.Checked || this.freezeFreshness.Checked;
             if (any && !this.frozenClub.HasValue)
                 this.frozenClub = this.club;
@@ -748,8 +826,8 @@ namespace A3_Trainer.View
             try
             {
                 this.game.SetTeamFitness(this.frozenClub.Value,
-                    this.freezeCondition.Checked ? (int)this.teamCondition.Value * 100 : (int?)null,
-                    this.freezeFreshness.Checked ? (int)this.teamFreshness.Value * 100 : (int?)null);
+                    this.freezeCondition.Checked ? Percent(this.teamCondition) : null,
+                    this.freezeFreshness.Checked ? Percent(this.teamFreshness) : null);
             }
             catch (Exception ex)
             {
@@ -846,7 +924,7 @@ namespace A3_Trainer.View
             this.ShowPrivateNames(player);
             this.hobby.SelectedIndex = Clamp(player.Hobby, this.hobby.Items.Count);
             for (int i = 0; i < SeasonStat.All.Length; i++)
-                SetNumber(this.seasonStats[i], player.SeasonStats[i] & SeasonStat.All[i].Mask);
+                SetNumber(this.seasonStats[i], SeasonStat.All[i].Value(player.SeasonStats[i]));
             this.ShowTransfer(player);
         }
 
@@ -1119,7 +1197,7 @@ namespace A3_Trainer.View
                 edited.Hobby = this.hobby.SelectedIndex;
             // Only the value bits are replaced; the rest of each byte is game state.
             for (int i = 0; i < SeasonStat.All.Length; i++)
-                edited.SeasonStats[i] = edited.SeasonStats[i] & ~SeasonStat.All[i].Mask | (int)this.seasonStats[i].Value;
+                edited.SeasonStats[i] = SeasonStat.All[i].WithValue(edited.SeasonStats[i], (int)this.seasonStats[i].Value);
             // A form outside 0..20 (not set by the game) stays unless it is changed.
             if ((int)this.formBase.Value != Math.Min(Math.Max(this.shown.FormBase, 0), Tables.MaxFormBase))
                 edited.FormBase = (int)this.formBase.Value;

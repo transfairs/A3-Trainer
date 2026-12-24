@@ -31,32 +31,40 @@ namespace A3_Trainer.Controller
     internal sealed partial class A3Game
     {
         // Countries with their own handling of promotion that LeagueWishes doesn't steer: as main country (England,
-        // France, Italy), always (Spain), or by table (0x18, 0x3B).
+        // France, Italy), or by table (0x18, 0x3B).
         private static readonly int[] OwnPromotionAsMain = { 0x10, 0x14, 0x1C };
-        private static readonly int[] OwnPromotion = { 0x18, 0x3B, 0x3F };
+        private static readonly int[] OwnPromotion = { 0x18, 0x3B };
 
         /// <summary>The countries whose leagues the game plays (main country first) where the trainer can choose who rises.</summary>
         internal List<int> PromotionCountries()
         {
-            int main = this.ReadUInt16(LeagueCode.MainCountry);
-            int sides = Math.Min(Math.Max(this.ReadUInt16(LeagueCode.SideCountryCount), 0), 8);
-            var countries = new List<int> { main };
-            countries.AddRange(Enumerable.Range(0, sides).Select(i => this.ReadUInt16(LeagueCode.SideCountries + (uint)(i * 2))));
+            List<int> countries = this.PlayedCountries();
+            int main = countries[0];
             return countries.Where(c => c > 0 && c < LeagueCode.CountryCount && !OwnPromotion.Contains(c) && !(c == main && OwnPromotionAsMain.Contains(c)))
                 .Distinct().ToList();
+        }
+
+        /// <summary>The main country and the side countries, the countries whose leagues the game plays.</summary>
+        internal List<int> PlayedCountries()
+        {
+            int sides = Math.Min(Math.Max(this.ReadUInt16(LeagueCode.SideCountryCount), 0), 8);
+            var countries = new List<int> { this.ReadUInt16(LeagueCode.MainCountry) };
+            countries.AddRange(Enumerable.Range(0, sides).Select(i => this.ReadUInt16(LeagueCode.SideCountries + (uint)(i * 2))));
+            return countries;
         }
 
         /// <summary>
         /// The clubs of <paramref name="country"/> the game picks from at random to rise: Germany as main country
         /// the clubs below the Regionalligen (amateur teams only if their club plays in the top two leagues) by region,
-        /// a country with one league the clubs in none, otherwise the second league's clubs.
+        /// a country with one league and Spain as main country the clubs in none, otherwise the second league's clubs.
         /// </summary>
         internal List<PromotionCandidate> PromotionCandidates(int country)
         {
             int baseNumber = this.ReadUInt16(A3Addresses.ClubIndexTable + (uint)(country * 2));
             var result = new List<PromotionCandidate>();
-            bool germany = country == LeagueCode.Germany && this.ReadUInt16(LeagueCode.MainCountry) == country;
-            if (germany || this.ReadUInt16(LeagueCode.LeagueCounts + (uint)(country * 2)) == 1)
+            bool main = this.ReadUInt16(LeagueCode.MainCountry) == country;
+            bool germany = country == LeagueCode.Germany && main;
+            if (germany || (country == LeagueCode.Spain && main) || this.ReadUInt16(LeagueCode.LeagueCounts + (uint)(country * 2)) == 1)
             {
                 int clubs = Math.Min(this.ReadUInt16(LeagueCode.ClubCounts + (uint)(country * 2)), 255);
                 for (int number = 0; number < clubs; number++)

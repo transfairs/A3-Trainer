@@ -25,6 +25,8 @@ namespace A3_Trainer
         private readonly JerseyView jerseyView;
         private readonly StadiumView stadiumView;
         private readonly BoardView boardView;
+        private readonly SpiritView spiritView;
+        private readonly StaffView staffView;
         private readonly FinancesView financesView;
         private readonly InvestmentsView investmentsView;
         private readonly PagesView clubPages;
@@ -34,6 +36,9 @@ namespace A3_Trainer
         private readonly CareerView careerView;
         private readonly JobView jobView;
         private readonly LeagueView leagueView;
+        private readonly RankingView rankingView;
+        private readonly TvMoneyView tvMoneyView;
+        private readonly YouthTalentView youthTalentView;
         private readonly PagesView managerPages;
         private readonly HelpView helpView = new HelpView();
         private readonly InterviewEffects interviewEffects;
@@ -51,7 +56,7 @@ namespace A3_Trainer
         private readonly Timer speedKeysTimer = new Timer { Interval = 50 };
         private readonly Label waiting;
 
-        private enum Page { Squad, Opponent, Amateurs, Other, Club, OtherClub, Manager, SeasonEnd }
+        private enum Page { Squad, Opponent, Amateurs, Other, Club, OtherClub, Manager, SeasonEnd, Ranking, TvMoney, YouthTalent }
         private Page page = Page.Squad;
         // The club choice above the tabs of the club page.
         private readonly ComboBox clubCountryBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -85,6 +90,8 @@ namespace A3_Trainer
             club.DropDownItems.Add("Eigener Verein", null, (s, e) => this.Go(Page.Club));
             club.DropDownItems.Add("Anderer Verein", null, (s, e) => this.Go(Page.OtherClub));
             club.DropDownItems.Add("Saisonende", null, (s, e) => this.Go(Page.SeasonEnd));
+            club.DropDownItems.Add("5-Jahres-Wertung", null, (s, e) => this.Go(Page.Ranking));
+            club.DropDownItems.Add("Fernsehgeld", null, (s, e) => this.Go(Page.TvMoney));
             this.managerMenu.DropDownItems.Add("Manager", null, (s, e) => this.Go(Page.Manager));
             this.managerMenu.DropDownOpening += (s, e) => this.ListManagers();
             var mechanics = new ToolStripMenuItem("Spielmechaniken");
@@ -103,6 +110,7 @@ namespace A3_Trainer
             }
             this.CheckOverconfidence();
             mechanics.DropDownItems.Add(this.overconfidenceMenu);
+            mechanics.DropDownItems.Add("Jugendtalente", null, (s, e) => this.Go(Page.YouthTalent));
             var help = new ToolStripMenuItem("?");
             help.DropDownItems.Add("Hilfe", null, (s, e) => this.ShowHelp());
             help.DropDownItems.Add("Onlinehilfe", null, (s, e) => this.OpenHelp());
@@ -136,18 +144,23 @@ namespace A3_Trainer
             this.jerseyView = new JerseyView(this.memory, this.game);
             this.stadiumView = new StadiumView(this.memory, this.game);
             this.boardView = new BoardView(this.memory, this.game);
+            this.spiritView = new SpiritView(this.memory, this.game);
+            this.staffView = new StaffView(this.memory, this.game);
             this.financesView = new FinancesView(this.memory, this.game);
             this.investmentsView = new InvestmentsView(this.memory, this.game);
             this.clubPicker = new ClubPicker(this.clubCountryBox, this.clubClubBox);
             this.clubPicker.Picked += this.OnClubPagePicked;
-            this.clubPages = new PagesView().Add("Verein", this.clubView).Add("Identität", this.identityView).Add("Trikots", this.jerseyView).Add("Stadion", this.stadiumView).Add("Finanzen", this.financesView).Add("Anlagen", this.investmentsView).Add("Präsidium", this.boardView)
+            this.clubPages = new PagesView().Add("Verein", this.clubView).Add("Identität", this.identityView).Add("Trikots", this.jerseyView).Add("Stadion", this.stadiumView).Add("Finanzen", this.financesView).Add("Anlagen", this.investmentsView).Add("Präsidium", this.boardView).Add("Teamgeist", this.spiritView).Add("Trainerstab", this.staffView)
                 .AddClubChoice(this.clubPicker);
             this.managerView = new ManagerView(this.memory, this.game);
             this.personView = new PersonView(this.memory, this.game);
             this.stocksView = new StocksView(this.memory, this.game);
             this.careerView = new CareerView(this.memory, this.game);
-            this.jobView = new JobView(this.memory, this.game) { Moves = new ManagerMove(live, live) };
+            this.jobView = new JobView(this.memory, this.game) { Moves = new ManagerMove(live, live), Offers = new JobOffer(live, live) };
             this.leagueView = new LeagueView(this.memory, this.game) { Wishes = new LeagueWishes(live, live) };
+            this.rankingView = new RankingView(this.memory, this.game);
+            this.tvMoneyView = new TvMoneyView(this.memory, this.game);
+            this.youthTalentView = new YouthTalentView(this.memory, this.game) { Talents = new YouthTalent(live, live) };
             this.managerPages = new PagesView().Add("Manager", this.managerView).Add("Person", this.personView).Add("Karriere", this.careerView).Add("Aktien", this.stocksView).Add("Wechsel", this.jobView);
             this.waiting = new Label
             {
@@ -169,6 +182,8 @@ namespace A3_Trainer
             this.manager = this.game.ActiveManager();
             this.ApplySpeed();
             this.ApplyOverconfidence();
+            this.tvMoneyView.Reapply();
+            this.youthTalentView.Reapply();
             this.Show(this.page);
             this.RecordNavigation(this.HistoryKey(this.page), this.Restorer(this.page));
         }
@@ -246,6 +261,18 @@ namespace A3_Trainer
                 case Page.SeasonEnd:
                     this.ShowScreen(this.leagueView, "Saisonende: Aufsteiger und Abschlusstabellen");
                     this.leagueView.RefreshValues();
+                    break;
+                case Page.Ranking:
+                    this.ShowScreen(this.rankingView, "5-Jahres-Wertung der Europapokale");
+                    this.rankingView.RefreshValues();
+                    break;
+                case Page.TvMoney:
+                    this.ShowScreen(this.tvMoneyView, "Fernsehgeld der Ligen");
+                    this.tvMoneyView.RefreshValues();
+                    break;
+                case Page.YouthTalent:
+                    this.ShowScreen(this.youthTalentView, "Talente neuer Jugendspieler");
+                    this.youthTalentView.RefreshValues();
                     break;
                 case Page.Opponent:
                     ClubKey? opponent = this.game.NextOpponent(own.Value);
@@ -327,6 +354,10 @@ namespace A3_Trainer
             this.investmentsView.RefreshValues();
             this.boardView.Club = club;
             this.boardView.RefreshValues();
+            this.spiritView.Club = club;
+            this.spiritView.RefreshValues();
+            this.staffView.Club = club;
+            this.staffView.RefreshValues();
         }
 
         // A club picked on the club page: its tabs follow, the picker already shows it.

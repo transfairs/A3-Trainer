@@ -15,21 +15,28 @@ namespace A3_Trainer.Tests
     /// <summary>Who rises from below and the final tables of the other countries at the next season end.</summary>
     public class LeagueWishesTests
     {
-        private static readonly uint[] Sites = { LeagueCode.GermanyNorthSite, LeagueCode.GermanySouthSite, LeagueCode.GenericSite, LeagueCode.FinalTablesSite };
+        private static readonly uint[] Sites =
+        {
+            LeagueCode.GermanyNorthSite, LeagueCode.GermanySouthSite, LeagueCode.GenericSite, LeagueCode.FinalTablesSite,
+            LeagueCode.SpainSideSite, LeagueCode.SpainMainSite,
+        };
+
+        private static uint Original(uint site) =>
+            site == LeagueCode.FinalTablesSite ? LeagueCode.FinalTables : site == LeagueCode.SpainMainSite ? LeagueCode.Pick : LeagueCode.Shuffle;
 
         private static byte[] Call(uint site, uint target) =>
             new byte[] { 0xE8 }.Concat(BitConverter.GetBytes(unchecked((int)(target - (site + 5))))).ToArray();
 
         private static uint CallTarget(IGameMemory m, uint site) => unchecked((uint)(site + 5 + BitConverter.ToInt32(m.Read(site, 5), 1)));
 
-        // The four calls as in the game.
+        // The six calls as in the game.
         private static FakeGameMemory WithCallSites(FakeGameMemory m = null)
         {
             m = m ?? new FakeGameMemory();
             foreach (uint site in Sites)
             {
                 m.Map(site, 5);
-                m.Put(site, Call(site, site == LeagueCode.FinalTablesSite ? LeagueCode.FinalTables : LeagueCode.Shuffle));
+                m.Put(site, Call(site, Original(site)));
             }
             return m;
         }
@@ -48,7 +55,7 @@ namespace A3_Trainer.Tests
             Assert.True(wishes.SetPromotionWish(130, true));
             uint stub = CallTarget(m, LeagueCode.FinalTablesSite) - LeagueWishes.CodeOffset - 3 * LeagueWishes.ThunkSize;
             Assert.Equal(LeagueWishes.Signature, m.Read(stub, LeagueWishes.Signature.Length));
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < Sites.Length; i++)
                 Assert.Equal(stub + LeagueWishes.CodeOffset + (uint)(i * LeagueWishes.ThunkSize), CallTarget(m, Sites[i]));
             Assert.Equal(new[] { 5, 130 }, wishes.PromotionWishes().OrderBy(i => i));
             Assert.True(wishes.SetPromotionWish(5, false));
@@ -68,6 +75,47 @@ namespace A3_Trainer.Tests
             m.Put(LeagueCode.GermanySouthSite, Call(LeagueCode.GermanySouthSite, LeagueCode.Shuffle));
             Assert.Equal(stub, new LeagueWishes(m, new TransferInjectorTests.FakeCode(m)).EnsureInstalled());
             Assert.Equal(stub + LeagueWishes.CodeOffset + LeagueWishes.ThunkSize, CallTarget(m, LeagueCode.GermanySouthSite));
+        }
+
+        [Fact]
+        public void Wishes_ReplaceAStubOfTheEarlierLayout_AndKeepItsWishes()
+        {
+            FakeGameMemory m = WithCallSites();
+            const uint old = 0x09000000;
+            m.Map(old, LeagueWishes.StubSize);
+            m.Put(old, LeagueWishes.OldSignature);
+            m.Put(old + LeagueWishes.WishOffset + 7, 1);
+            m.Put(old + LeagueWishes.OrderOffset, Enumerable.Repeat((byte)0xFF, LeagueCode.CountryCount * 8).ToArray());
+            m.Put(old + LeagueWishes.OrderOffset + 6 * 8, 3, 1, 0, 2, 4, 5, 6, 7);
+            for (int i = 0; i < 4; i++)
+                m.Put(Sites[i], Call(Sites[i], old + LeagueWishes.CodeOffset + (uint)(i * LeagueWishes.ThunkSize)));
+            var wishes = new LeagueWishes(m, new TransferInjectorTests.FakeCode(m));
+            Assert.Empty(wishes.PromotionWishes());                     // the earlier stub isn't read
+
+            uint stub = wishes.EnsureInstalled().Value;
+            Assert.NotEqual(old, stub);
+            Assert.Equal(LeagueWishes.Signature, m.Read(stub, LeagueWishes.Signature.Length));
+            for (int i = 0; i < Sites.Length; i++)
+                Assert.Equal(stub + LeagueWishes.CodeOffset + (uint)(i * LeagueWishes.ThunkSize), CallTarget(m, Sites[i]));
+            Assert.Equal(new[] { 7 }, wishes.PromotionWishes());
+            Assert.Equal(new[] { 3, 1, 0, 2, 4, 5, 6, 7 }, wishes.FinalOrder(6));
+            Assert.Null(wishes.FinalOrder(5));
+
+            // Two earlier stubs at once, or one of them at a Spanish site, aren't ours to replace.
+            FakeGameMemory mixed = WithCallSites();
+            foreach (uint at in new uint[] { old, old + 0x2000 })
+            {
+                mixed.Map(at, LeagueWishes.StubSize);
+                mixed.Put(at, LeagueWishes.OldSignature);
+            }
+            mixed.Put(Sites[0], Call(Sites[0], old + LeagueWishes.CodeOffset));
+            mixed.Put(Sites[1], Call(Sites[1], old + 0x2000 + LeagueWishes.CodeOffset + LeagueWishes.ThunkSize));
+            Assert.Null(new LeagueWishes(mixed, new TransferInjectorTests.FakeCode(mixed)).EnsureInstalled());
+            mixed = WithCallSites();
+            mixed.Map(old, LeagueWishes.StubSize);
+            mixed.Put(old, LeagueWishes.OldSignature);
+            mixed.Put(Sites[4], Call(Sites[4], old + LeagueWishes.CodeOffset + 4 * LeagueWishes.ThunkSize));
+            Assert.Null(new LeagueWishes(mixed, new TransferInjectorTests.FakeCode(mixed)).EnsureInstalled());
         }
 
         [Fact]
@@ -103,6 +151,7 @@ namespace A3_Trainer.Tests
         private sealed class Game
         {
             internal readonly uint Stub, Frame, Permutation, IndexTable, Tables, Counter, Caller;
+            private const int PickThunk = 5;
             private readonly LiveGameMemory memory;
             private readonly ProcessMemory process = new ProcessMemory();
 
@@ -122,20 +171,26 @@ namespace A3_Trainer.Tests
                 var t = new LeagueWishes.Targets
                 {
                     Shuffle = code,
+                    Pick = code + 0x10,
                     FinalTables = code + 0x20,
                     ClubIndexTable = this.IndexTable,
                     SimpleTables = this.Tables,
                 };
                 this.Write(t.Shuffle, 0xC3);                                                   // ret
+                this.Write(t.Pick, 0xC3);
                 this.Write(t.FinalTables, new byte[] { 0xFF, 0x05 }.Concat(BitConverter.GetBytes(this.Counter)).Concat(new byte[] { 0xC3 }).ToArray());
                 this.Write(this.Stub, LeagueWishes.BuildStub(this.Stub, t));
 
-                // The caller: push ebp; mov ebp, frame; push &permutation (or 0); push count; call thunk; add esp, 8; pop ebp; ret
+                // The caller: push ebp; mov ebp, frame; push &permutation (or 0); push count; [push places;] call thunk;
+                // add esp, 8 (12); pop ebp; ret
                 uint target = this.Stub + LeagueWishes.CodeOffset + (uint)(thunk * LeagueWishes.ThunkSize);
+                bool pick = thunk == PickThunk;
                 byte[] caller = new byte[] { 0x55, 0xBD }.Concat(BitConverter.GetBytes(this.Frame))
                     .Concat(new byte[] { 0x68 }).Concat(BitConverter.GetBytes(this.Permutation))
                     .Concat(new byte[] { 0x68 }).Concat(BitConverter.GetBytes(0u))
-                    .Concat(new byte[] { 0xB8 }).Concat(BitConverter.GetBytes(target)).Concat(new byte[] { 0xFF, 0xD0, 0x83, 0xC4, 0x08, 0x5D, 0xC3 }).ToArray();
+                    .Concat(pick ? new byte[] { 0x68 }.Concat(BitConverter.GetBytes(0u)) : new byte[0])
+                    .Concat(new byte[] { 0xB8 }).Concat(BitConverter.GetBytes(target))
+                    .Concat(new byte[] { 0xFF, 0xD0, 0x83, 0xC4, (byte)(pick ? 0x0C : 0x08), 0x5D, 0xC3 }).ToArray();
                 this.Write(this.Caller, caller);
             }
 
@@ -144,6 +199,8 @@ namespace A3_Trainer.Tests
             internal uint U32(uint address) => BitConverter.ToUInt32(this.Read(address, 4), 0);
 
             internal void Count(int count) => this.Write(this.Caller + 12, BitConverter.GetBytes((uint)count | 0xABCD0000)); // high word: junk as from the game's push
+
+            internal void Places(int places) => this.Write(this.Caller + 17, BitConverter.GetBytes((uint)places));
 
             internal void Run() => Marshal.GetDelegateForFunctionPointer<Entry>(new IntPtr(this.Caller))();
 
@@ -174,6 +231,52 @@ namespace A3_Trainer.Tests
             game.SetOrder(3, 2, 1, 0);
             game.Run();
             Assert.Equal(new short[] { 3, 2, 1, 0 }, game.Order(4));
+        }
+
+        [Fact]
+        public void PromotionThunk_OfSpainAsASideCountry_ReadsItsList()
+        {
+            var game = new Game(thunk: 4);
+            game.Write(game.IndexTable + LeagueCode.Spain * 2, 200, 0);
+            game.Write(game.Frame + unchecked((uint)LeagueCode.SpainSideList), new short[] { 4, 6, 1 }.SelectMany(BitConverter.GetBytes).ToArray());
+            game.SetOrder(2, 1, 0);
+            game.Count(3);
+            game.Write(game.Stub + LeagueWishes.WishOffset + 201, 1);   // club 1 = candidate 2
+            game.Run();
+            Assert.Equal(new short[] { 2, 1, 0 }, game.Order(3));
+            game.Write(game.Stub + LeagueWishes.WishOffset + 206, 1);   // club 6 = candidate 1
+            game.Run();
+            Assert.Equal(new short[] { 1, 2, 0 }, game.Order(3));
+        }
+
+        [Fact]
+        public void PickThunk_PutsTheWishedCandidates_IntoTheDrawnPlaces_OfSpainAsMainCountry()
+        {
+            var game = new Game(thunk: 5);
+            game.Write(game.IndexTable + LeagueCode.Spain * 2, 200, 0);
+            game.Write(game.Frame + unchecked((uint)LeagueCode.SpainMainList), new short[] { 10, 11, 12, 13, 14, 15 }.SelectMany(BitConverter.GetBytes).ToArray());
+            game.Count(6);
+            game.Places(3);
+
+            // Drawn 4, 0, 5; wished clubs 12 and 15: 12 into the first place, 15 (drawn) moves up to the second.
+            game.SetOrder(4, 0, 5, 77);
+            game.Write(game.Stub + LeagueWishes.WishOffset + 212, 1);
+            game.Write(game.Stub + LeagueWishes.WishOffset + 215, 1);
+            game.Run();
+            Assert.Equal(new short[] { 2, 5, 0, 77 }, game.Order(4));      // only the three places change
+
+            // More wishes than places: the first ones by number.
+            foreach (int club in new[] { 210, 211, 213, 214 })
+                game.Write(game.Stub + LeagueWishes.WishOffset + (uint)club, 1);
+            game.SetOrder(4, 0, 5);
+            game.Run();
+            Assert.Equal(new short[] { 0, 1, 2 }, game.Order(3));
+
+            // Fewer candidates than places: as many places as candidates.
+            game.Count(2);
+            game.SetOrder(1, 0, 5);
+            game.Run();
+            Assert.Equal(new short[] { 0, 1, 5 }, game.Order(3));
         }
 
         [Fact]
@@ -280,6 +383,28 @@ namespace A3_Trainer.Tests
             Assert.Equal(5, denmark.Rounds);
             Assert.Equal(new[] { 15, 9, 3, 3, 0, 0, 0, 12 }, denmark.Points);
             Assert.Empty(new A3Game(new FakeGameMemory()).SimpleTables());
+        }
+
+        [Fact]
+        public void Candidates_OfSpain_AreTheClubsInNoLeague_AsSideAndAsMainCountry()
+        {
+            FakeGameMemory m = Leagues();
+            m.PutUInt16(LeagueCode.SideCountryCount, 3);
+            m.PutUInt16(LeagueCode.SideCountries + 4, LeagueCode.Spain);
+            m.PutUInt16(A3Addresses.ClubIndexTable + LeagueCode.Spain * 2, 400);
+            m.PutUInt16(LeagueCode.ClubCounts + LeagueCode.Spain * 2, 3);
+            m.PutUInt16(LeagueCode.LeagueCounts + LeagueCode.Spain * 2, 1);
+            foreach (int n in new[] { 400, 401, 402 })
+                m.Put(A3Addresses.ClubArray + (uint)(n * A3Addresses.ClubSize) + ManagerMoveCode.ClubLeague, (byte)(n == 402 ? 10 : 0));
+            var game = new A3Game(m);
+            Assert.Equal(new[] { 14, 9, LeagueCode.Spain }, game.PromotionCountries());
+            Assert.Equal(new[] { 402 }, game.PromotionCandidates(LeagueCode.Spain).Select(c => c.ArrayNumber));
+
+            // As main country Spain plays two leagues; the clubs below them are drawn for the second.
+            m.PutUInt16(LeagueCode.MainCountry, LeagueCode.Spain);
+            m.PutUInt16(LeagueCode.LeagueCounts + LeagueCode.Spain * 2, 2);
+            Assert.Contains(LeagueCode.Spain, game.PromotionCountries());
+            Assert.Equal(new[] { 402 }, game.PromotionCandidates(LeagueCode.Spain).Select(c => c.ArrayNumber));
         }
 
         [Fact]

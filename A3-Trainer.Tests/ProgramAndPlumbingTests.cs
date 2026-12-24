@@ -180,12 +180,33 @@ namespace A3_Trainer.Tests
             {
                 new BoardView(memory, game), new CareerView(memory, game), new FinancesView(memory, game), new IdentityView(memory, game),
                 new InvestmentsView(memory, game), new PersonView(memory, game), new StadiumView(memory, game), new StocksView(memory, game),
-                new JobView(memory, game), new LeagueView(memory, game),
+                new JobView(memory, game), new LeagueView(memory, game), new RankingView(memory, game), new SpiritView(memory, game),
+                new StaffView(memory, game), new TvMoneyView(memory, game), new YouthTalentView(memory, game),
             })
             {
                 using (view)
                     Assert.Equal("Anstoss-3", name.GetValue(view));
             }
+        });
+
+        [Fact]
+        public void Views_WithNothingLoaded_SaveNothing() => StaThread.Run(() =>
+        {
+            var m = new FakeGameMemory();
+            var game = new A3Game(m);
+            foreach (TrainerView view in new TrainerView[]
+            {
+                new RankingView(new ProcessMemory(), game), new SpiritView(new ProcessMemory(), game),
+                new StaffView(new ProcessMemory(), game), new TvMoneyView(new ProcessMemory(), game),
+            })
+            {
+                using (view)
+                {
+                    TestHelpers.Invoke(view, "Save");
+                    Assert.Equal("", TestHelpers.Get<Label>(view, "status").Text);
+                }
+            }
+            Assert.Empty(m.Writes);
         });
 
         [Fact]

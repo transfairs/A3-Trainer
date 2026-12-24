@@ -87,7 +87,7 @@
                 <figcaption>Eigener Kader: Spielerliste links, Details mit Registerkarten rechts</figcaption>
               </figure>
               <figure>
-                <img class="screenshot" src="img/club.png" alt="Verein: Vereinsauswahl über den Reitern Verein, Identität, Trikots, Stadion, Finanzen, Anlagen und Präsidium">
+                <img class="screenshot" src="img/club.png" alt="Verein: Vereinsauswahl über den Reitern Verein, Identität, Trikots, Stadion, Finanzen, Anlagen, Präsidium, Teamgeist und Trainerstab">
                 <figcaption>Verein: Auswahl des Vereins über den Reitern, darunter seine Daten</figcaption>
               </figure>
             </div>
@@ -96,8 +96,8 @@
 
           <div class="toc-grid">
             <a class="toc-card" href="#spieler" data-jump="spieler"><h3>Spieler</h3><p>Kader, nächsten Gegner und jeden anderen Verein bearbeiten: Daten, Positionen, Fähigkeiten, Eigenschaften, Vertrag, Privatleben, Wechsel, neue Spieler.</p></a>
-            <a class="toc-card" href="#verein" data-jump="verein"><h3>Verein &amp; Manager</h3><p>Jeder Verein: Daten, Identität, Trikots, Stadion, Finanzen, Anlagen und Präsidium; Aufsteiger und Abschlusstabellen zum Saisonende; der Manager: Vertrag, Person, Karriere, Aktien und Vereinswechsel.</p></a>
-            <a class="toc-card" href="#mechaniken" data-jump="mechaniken"><h3>Spielmechaniken</h3><p>Hilfen während des Spiels, etwa die Wirkung jeder Interview-Antwort, die Spielgeschwindigkeit oder die Überheblichkeit der Favoriten.</p></a>
+            <a class="toc-card" href="#verein" data-jump="verein"><h3>Verein &amp; Manager</h3><p>Jeder Verein: Daten, Identität, Trikots, Stadion, Finanzen, Anlagen, Präsidium, Teamgeist und Trainerstab; Aufsteiger und Abschlusstabellen zum Saisonende, die 5-Jahres-Wertung, das Fernsehgeld der Ligen; der Manager: Vertrag, Person, Karriere, Aktien und Vereinswechsel.</p></a>
+            <a class="toc-card" href="#mechaniken" data-jump="mechaniken"><h3>Spielmechaniken</h3><p>Hilfen während des Spiels, etwa die Wirkung jeder Interview-Antwort, die Spielgeschwindigkeit, die Überheblichkeit der Favoriten oder das Talent neuer Jugendspieler.</p></a>
             <a class="toc-card" href="#faq" data-jump="faq"><h3>Fehlerbehebung</h3><p>Häufige Fragen, bekannte Grenzen und die Logdatei.</p></a>
           </div>
         </div>
@@ -128,7 +128,7 @@
               <dt>Amateure</dt><dd>Die Amateurmannschaft Ihres Vereins, im Spiel ein eigener Verein wie „1.FV München (A)“. Menü: <span class="menu-path">Spieler → Amateure</span>.</dd>
               <dt>Jugendspieler</dt><dd>Gehören zum Kader ihres Vereins und lassen sich wie alle Spieler bearbeiten. Die Liste zeigt sie in Grün, „Daten 1“ nennt ihre Mannschaft (A-, B- oder C-Jugend).</dd>
               <dt>Jeder andere Verein</dt><dd>Über der Spielerliste wählen Sie Land und Verein aus; die Liste zeigt dann dessen Kader. Menü: <span class="menu-path">Spieler → Anderer Verein</span> öffnet den zuletzt gewählten Verein.</dd>
-              <dt>Nationalmannschaft</dt><dd>Bei jedem Land steht in der Vereinsauswahl ganz oben die „Nationalmannschaft“. Die Liste zeigt dann den aktuellen Kader der Nationalmannschaft. Die Spieler lassen sich bearbeiten wie alle anderen, und Kondition und Frische gelten mit „Für alle setzen“ oder „Einfrieren“ für die ganze Nationalmannschaft.</dd>
+              <dt>Nationalmannschaft</dt><dd>Bei jedem Land steht in der Vereinsauswahl ganz oben die „Nationalmannschaft“. Die Liste zeigt dann den aktuellen Kader der Nationalmannschaft. Die Spieler lassen sich bearbeiten wie alle anderen, und die Registerkarte „Mannschaft“ gilt für die ganze Nationalmannschaft.</dd>
             </dl>
           </fieldset>
 
@@ -215,14 +215,23 @@
               <dt>Motivation</dt><dd>Nur Anzeige: Das Spiel berechnet sie bei jeder Anzeige neu, ein geänderter Wert würde nicht halten.</dd>
               <dt>Form</dt><dd>0 bis 20, zu Spielbeginn 10. Die im Spiel angezeigte Form ergibt sich zur Hälfte aus diesem Wert, zur anderen Hälfte aus Kondition und Frische.</dd>
               <dt>Verletzung</dt><dd>Zeigt den Zustand. <span class="btn-tag">Heilen</span> macht den Spieler beim nächsten Speichern gesund.</dd>
-              <dt>Ganze Mannschaft</dt><dd>Kondition und Frische für alle Spieler des angezeigten Vereins. <span class="btn-tag">Für alle setzen</span> schreibt die Werte sofort. Mit <strong>einfrieren</strong> schreibt der Trainer sie jede Sekunde zurück, auch wenn das Spiel sie verändert, solange der Haken gesetzt ist. Das Einfrieren gilt für den Verein, bei dem Sie es eingeschaltet haben, und endet, sobald Sie einen anderen Verein anzeigen oder das Spiel beendet wird.</dd>
+            </dl>
+          </fieldset>
+          <fieldset class="groupbox">
+            <legend>Registerkarte „Mannschaft“</legend>
+            <dl class="field-list">
+              <dt>Werte für alle</dt><dd>Stärke, Talent, Form, Alter, Vertrag bis, Im Verein seit, Kondition und Frische für alle Spieler der Liste. Ausgefüllte Felder gelten für alle, leere bleiben unverändert. <span class="btn-tag">Für alle setzen</span> schreibt die Werte sofort.</dd>
+              <dt>Alter</dt><dd>In Jahren zum aktuellen Spieldatum; Tag und Monat des Geburtstags bleiben.</dd>
+              <dt>Vertrag bis</dt><dd>Jahr, in dem die Verträge am 30.6. enden.</dd>
+              <dt>Im Verein seit</dt><dd>Wie viele Jahre die Spieler zum aktuellen Spieldatum schon im Verein sind. Davon hängt die Eingespieltheit der Mannschaft am stärksten ab: Das Spiel rechnet sie vor jeder Aufstellung und jedem Spiel neu aus, vor allem aus der Zeit der Spieler im Verein (bis zu fünf Jahre zählen), außerdem aus passenden Positionen, Freundschaften und Feindschaften in der Aufstellung, dem Training und der Amtszeit des Managers. Die neue Eingespieltheit zeigt das Spiel in der nächsten Mannschaftsaufstellung.</dd>
+              <dt>Einfrieren</dt><dd>Mit <strong>einfrieren</strong> neben Kondition oder Frische schreibt der Trainer den eingetragenen Wert jede Sekunde zurück, auch wenn das Spiel ihn verändert, solange der Haken gesetzt ist. Das Einfrieren gilt für den Verein, bei dem Sie es eingeschaltet haben, und endet, sobald Sie einen anderen Verein anzeigen oder das Spiel beendet wird.</dd>
             </dl>
           </fieldset>
           <fieldset class="groupbox">
             <legend>Registerkarte „Saison“</legend>
             <dl class="field-list">
               <dt>Saisonstatistik</dt><dd>Tore, Vorlagen, Pokal- und Europapokaltore, Elfmeter und Freistöße (geschossen und verwandelt), Jokertore und -einsätze, Eigentore, Einsätze, Elf des Tages, Länderspiele, Gelbe, Gelb-Rote und Rote Karten in Liga, Pokal und Europapokal, wie die Seite „Saison“ der Spielerinfo sie zeigt.</dd>
-              <dt>Sperre (Wochen), Sperre EP (Spiele)</dt><dd>Eine Sperre über Wochen und die Spielsperre im Europapokal; 0 hebt sie auf. Spielsperren in Liga und Pokal sind noch nicht bearbeitbar.</dd>
+              <dt>Sperre (Wochen), Sperre Liga (Spiele), Sperre Pokal (Spiele), Sperre EP (Spiele)</dt><dd>Eine Sperre über Wochen sowie die Spielsperren in der Liga, im Pokal und im Europapokal; 0 hebt sie auf. Eine geänderte Ligasperre gilt sofort, auch wenn das Urteil nach einer Roten Karte noch aussteht; eine neue Liga- oder Pokalsperre zeigt das Spiel als Gelbsperre. Eine Pokalsperre gilt immer für das nächste Pokalspiel, daher 0 oder 1.</dd>
             </dl>
           </fieldset>
           <fieldset class="groupbox">
@@ -257,7 +266,8 @@
               <dt>Land, Neuer Verein</dt><dd>Der Verein, zu dem der Spieler wechselt, alphabetisch sortiert. Die Auswahl bleibt für den nächsten Spieler stehen.</dd>
               <dt>Ablöse</dt><dd>In Millionen DM, zum Beispiel 28,5. Der neue Verein zahlt sie an den alten.</dd>
               <dt>sofort</dt><dd>Der Spieler wechselt gleich. Ohne Haken trägt das Spiel den Wechsel für das Saisonende ein.</dd>
-              <dt>Wechsel anfordern</dt><dd>Der Wechsel geschieht beim nächsten <strong>Tagesabschluss</strong>. Bis zu 8 Wechsel verschiedener Spieler können darauf warten; eine neue Anforderung für denselben Spieler ersetzt seine alte. Nach dem Tagesabschluss meldet die Registerkarte beim nächsten <span class="btn-tag">Neu laden</span>, wie viele Wechsel geklappt haben.</dd>
+              <dt>Art</dt><dd>„Sofort wechseln“, „Angebot mit sofortigem Antritt“ oder „Angebot zur neuen Saison“.</dd>
+              <dt>Wechsel anfordern</dt><dd>Bei „Sofort wechseln“: Der Wechsel geschieht beim nächsten <strong>Tagesabschluss</strong>. Bis zu 8 Wechsel verschiedener Spieler können darauf warten; eine neue Anforderung für denselben Spieler ersetzt seine alte. Nach dem Tagesabschluss meldet die Registerkarte beim nächsten <span class="btn-tag">Neu laden</span>, wie viele Wechsel geklappt haben.</dd>
             </dl>
             <p><strong>Auf der Transferliste:</strong> Mit diesem Haken und <span class="btn-tag">Speichern</span> bietet das Spiel den Spieler zum Kauf an wie bei seinen eigenen Einträgen; ohne Haken nimmt es ihn von der Liste.</p>
             <p>Den Vertrag beim neuen Verein (Gehalt, Prämien, Laufzeit von mindestens 2 Jahren) bestimmt das Spiel wie bei seinen eigenen Wechseln; ändern lässt er sich danach auf der Registerkarte „Vertrag“. Abgelehnt wird der Wechsel, wenn der Kader des neuen Vereins schon 35 Spieler hat oder der Spieler zum Zeitpunkt des Tagesabschlusses nicht mehr beim alten Verein ist. Leihen sind noch nicht möglich.</p>
@@ -295,13 +305,13 @@
             <dl class="field-list">
               <dt>Name, Kurzname, Stadt</dt><dd>Name und Stadt höchstens 19, Kurzname höchstens 3 Zeichen. Ein leeres Feld behält den alten Text.</dd>
               <dt>Vermögen Saisonbeginn (DM)</dt><dd>Das Vermögen des Vereins zu Beginn der Saison. Das Bankguthaben im Spiel ist dieser Wert plus der Gewinn der laufenden Saison. Wer mehr Geld haben möchte, erhöht diesen Wert.</dd>
-              <dt>Bandenwerbung, Ausrüster (DM/Saison)</dt><dd>Die Einnahmen pro Saison aus dem Bandenwerbe- und dem Ausrüstervertrag, wie sie die Sponsorenseite zeigt. Ohne Vertrag sind die Felder gesperrt; die Banden zahlt das Spiel dann einzeln.</dd>
+              <dt>Bandenwerbung, Ausrüster (DM/Saison)</dt><dd>Die Einnahmen pro Saison aus dem Bandenwerbe- und dem Ausrüstervertrag, wie sie die Sponsorenseite zeigt, daneben die Restlaufzeit in Jahren. Ohne Vertrag sind die Felder gesperrt; die Banden zahlt das Spiel dann einzeln.</dd>
               <dt>Vereinsimage</dt><dd>Wie der Rest der Liga den Verein sieht, 10 bis 50: über 44 sehr beliebt, über 34 recht angesehen, über 24 neutral, über 14 wenig angesehen, darunter vollkommen verhaßt. Kurzfristige Rufe wie „Treterpack“ zeigt das Spiel unabhängig davon.</dd>
               <dt>Ärger mit dem Verband</dt><dd>0 bis 31 Punkte; daraus ergibt sich das Ansehen beim Verband: unter 2 ausgezeichnet, unter 5 angesehen, unter 9 normal, unter 23 bescheiden, sonst verzockt. Gutes Ansehen hilft bei Sperren und im Lizenzverfahren. Das Spiel halbiert die Punkte zum Saisonende.</dd>
               <dt>Punktabzug in dieser Saison</dt><dd>3, 6 oder 9 Punkte, wie sie auch das Spiel nach dem Lizenzverfahren abzieht. Die Tabelle zeigt den Abzug sofort; unter 0 Punkte fällt ein Verein nicht. Zur neuen Saison entfällt er, ein vom Spiel bereits für die nächste Saison verhängter Abzug bleibt bestehen.</dd>
               <dt>Lizenz entzogen</dt><dd>Der Verein steht sofort am Tabellenende, steigt zum Saisonende ab (aus der 1. Liga gleich in die Regionalliga) und kann weder aufsteigen noch sich für den Europapokal qualifizieren. Zur neuen Saison hat er die Lizenz wieder. Bei deutschen Vereinen entscheidet das Spiel im Frühjahr im Lizenzverfahren und mit dem Gnadengesuch selbst über die Lizenz; ein vorher gesetzter Entzug kann dabei wieder aufgehoben werden. Danach gesetzt, gilt er bis zum Saisonende.</dd>
             </dl>
-            <img class="screenshot" src="img/club.png" alt="Verein">
+            <img class="screenshot" src="img/club.png" alt="Verein: Name, Vermögen, Sponsoreneinnahmen mit Laufzeit, Image, Ärger mit dem Verband und Punktabzug">
           </fieldset>
           <fieldset class="groupbox">
             <legend>Identität (<span class="menu-path">Verein → Eigener Verein</span>, Reiter „Identität“)</legend>
@@ -364,13 +374,48 @@
             </dl>
           </fieldset>
           <fieldset class="groupbox">
+            <legend>Teamgeist (<span class="menu-path">Verein → Eigener Verein</span>, Reiter „Teamgeist“)</legend>
+            <p>Die Werte, die der Mannschaftsvergleich des Spiels als Balken zeigt, jeweils 0 bis 200. Das Spiel verändert sie im Lauf der Saison weiter.</p>
+            <dl class="field-list">
+              <dt>Siegeswille</dt><dd>Setzt sich aus einem Grundwert, den das Spiel aus dem Kader berechnet, und dem Anteil aus Ergebnissen und Ereignissen zusammen. Daneben steht der Grundwert; ändert sich der Kader, ändert sich auch der Siegeswille. Nationalmannschaften haben immer 150.</dd>
+              <dt>Stimmung, Respekt der Gegner</dt><dd>Werden direkt gespeichert. Den Respekt baut das Spiel mit Erfolgen auf.</dd>
+            </dl>
+          </fieldset>
+          <fieldset class="groupbox">
+            <legend>Trainerstab (<span class="menu-path">Verein → Eigener Verein</span>, Reiter „Trainerstab“)</legend>
+            <p>Manager und Trainer des Vereins. Ein Haken bei „Entlassen“ lässt den Vorstand den Manager oder Trainer zum nächsten Wochenwechsel entlassen, so als hätte die Mehrheit der Aktionäre dafür gestimmt; am Tag darauf stellt der Verein einen Nachfolger ein. Das geht bei Vereinen mit und ohne Aktien.</p>
+            <dl class="field-list">
+              <dt>Manager, Trainer</dt><dd>Der Name, bei Spielern mit ihrer Nummer. Wer beide Ämter zugleich hat, geht ganz. Manager und Trainer, die ein Spieler ist, bleiben im Amt; ihre Haken sind gesperrt.</dd>
+            </dl>
+          </fieldset>
+          <fieldset class="groupbox">
             <legend>Saisonende (<span class="menu-path">Verein → Saisonende</span>)</legend>
             <p>Legt fest, wie die laufende Saison für Vereine endet, deren Ergebnis das Spiel sonst auslost. Beides gilt nur für das nächste Saisonende; danach ist die Auswahl wieder leer.</p>
             <dl class="field-list">
-              <dt>Aufsteiger von unten</dt><dd>Für das Hauptland und die Nebenländer: die Vereine unterhalb der untersten gespielten Liga, die das Spiel für den Aufstieg auslost. Angehakte Vereine steigen zuerst auf, so viele, wie Plätze frei werden; die übrigen Plätze lost das Spiel wie gewohnt aus. In Deutschland steigen je Regionalliga (Nord und Süd) bis zu vier Vereine auf, Amateurmannschaften nur, wenn ihr Verein in einer der beiden Bundesligen spielt. Am ersten Saisonende einer Karriere mit Deutschland steigt dort niemand von unten auf, weil die Regionalligen zusammengelegt werden. England, Frankreich und Italien als Hauptland sowie Spanien vergeben die Aufstiege nach eigenen Regeln und stehen nicht zur Wahl.</dd>
+              <dt>Aufsteiger von unten</dt><dd>Für das Hauptland und die Nebenländer: die Vereine unterhalb der untersten gespielten Liga, die das Spiel für den Aufstieg auslost. Angehakte Vereine steigen zuerst auf, so viele, wie Plätze frei werden; die übrigen Plätze lost das Spiel wie gewohnt aus. In Deutschland steigen je Regionalliga (Nord und Süd) bis zu vier Vereine auf, Amateurmannschaften nur, wenn ihr Verein in einer der beiden Bundesligen spielt. Am ersten Saisonende einer Karriere mit Deutschland steigt dort niemand von unten auf, weil die Regionalligen zusammengelegt werden. In Spanien als Hauptland steigen drei Vereine in die 2. Liga auf. England, Frankreich und Italien als Hauptland vergeben die Aufstiege nach eigenen Regeln und stehen nicht zur Wahl.</dd>
               <dt>Abschlusstabellen der übrigen Länder</dt><dd>Die Länder ohne gespielte Ligen führen nur eine kurze Tabelle mit acht Vereinen, aus der das Spiel am Saisonende Meister und Europapokalplätze nimmt. Die Liste zeigt den aktuellen Stand mit Punkten und gespielten Runden. Mit <span class="btn-tag">▲</span> und <span class="btn-tag">▼</span> ändern Sie die Reihenfolge; mit dem Haken bei „Abschlusstabelle festlegen“ endet die Saison genau so: Der Erste wird Meister, die Europapokalplätze folgen der Liste.</dd>
             </dl>
             <img class="screenshot" src="img/season-end.png" alt="Saisonende: Aufsteiger von unten mit angehakten Vereinen und Abschlusstabelle eines Landes ohne gespielte Ligen">
+          </fieldset>
+          <fieldset class="groupbox">
+            <legend>5-Jahres-Wertung (<span class="menu-path">Verein → 5-Jahres-Wertung</span>)</legend>
+            <p>Die Länderwertung der Europapokale wie auf der Statistikseite des Spiels: links die Rangliste, rechts die Punkte des ausgewählten Landes.</p>
+            <dl class="field-list">
+              <dt>Saison</dt><dd>Die Punkte der fünf abgeschlossenen Spielzeiten, die älteste zuerst.</dd>
+              <dt>Laufende Saison</dt><dd>Die bisherigen Punkte der aktuellen Saison. Zum Saisonende rückt sie in die Wertung nach, die älteste Spielzeit fällt heraus.</dd>
+              <dt>Wertung</dt><dd>Die Summe, nach der das Spiel die Länder ordnet. Eine Änderung der Spielzeiten ändert sie um denselben Betrag; beim Speichern ordnet der Trainer die Rangliste neu.</dd>
+            </dl>
+            <img class="screenshot" src="img/ranking.png" alt="5-Jahres-Wertung: Rangliste der Länder und die Punkte Italiens je Saison">
+          </fieldset>
+          <fieldset class="groupbox">
+            <legend>Fernsehgeld (<span class="menu-path">Verein → Fernsehgeld</span>)</legend>
+            <p>Die Fernseheinnahmen aus dem Ligabetrieb: links die Ligen aller Länder, für die das Spiel einen Betrag kennt, rechts der Betrag der ausgewählten Liga.</p>
+            <dl class="field-list">
+              <dt>Pro Verein und Saison (DM)</dt><dd>So viel erhält jeder Verein der Liga zum Saisonstart als Fernseheinnahmen. Ein neuer Betrag gilt ab der nächsten Saison.</dd>
+              <dt>Auch in der laufenden Saison</dt><dd>Mit Haken erhalten die Vereine der gespielten Ligen den Betrag schon in der laufenden Saison; ihr Kontostand ändert sich um die Differenz.</dd>
+            </dl>
+            <p>Die Beträge gelten, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist. Die Fernsehgelder im Pokal und im Europapokal legt das Spiel fest.</p>
+            <img class="screenshot" src="img/tv-money.png" alt="Fernsehgeld: Ligen aller Länder mit dem Betrag pro Verein und Saison">
           </fieldset>
           <fieldset class="groupbox">
             <legend>Manager (<span class="menu-path">Trainer → Manager</span>, Reiter „Manager“)</legend>
@@ -416,11 +461,12 @@
           </fieldset>
           <fieldset class="groupbox">
             <legend>Vereinswechsel (<span class="menu-path">Trainer → Manager</span>, Reiter „Wechsel“)</legend>
-            <p>Der Manager wechselt zu einem anderen Verein, ohne auf ein Angebot zu warten. Zur Wahl stehen die Vereine in den Ligen der Länder, deren Ligen das Spiel ausspielt, ohne Amateurmannschaften und ohne die Vereine anderer Manager am Rechner.</p>
+            <p>Der Manager wechselt zu einem anderen Verein, sofort oder über ein Angebot dieses Vereins. Zur Wahl stehen die Vereine in den Ligen der Länder, deren Ligen das Spiel ausspielt, ohne Amateurmannschaften und ohne die Vereine anderer Manager am Rechner.</p>
             <dl class="field-list">
               <dt>Wechsel anfordern</dt><dd>Der Wechsel geschieht beim nächsten <strong>Tagesabschluss</strong>, so wie wenn der Manager ein Angebot mit sofortigem Antritt annimmt: Er tritt beim alten Verein zurück, der einen Trainer vom Computer bekommt, und übernimmt den neuen Verein mit dem Vertrag und dem Saisonziel, die dieser anbietet. Der Vertrag läuft mindestens zwei Spielzeiten, also über das kommende Saisonende hinaus; die Laufzeit lässt sich danach im Reiter „Manager“ ändern. Meldungen und Laufbahn verzeichnen den Wechsel wie im Spiel; er zählt dort als „selbst gegangen“. Eine neue Anforderung ersetzt eine noch nicht ausgeführte.</dd>
+              <dt>Angebot anfordern</dt><dd>Bei den beiden Angeboten: Beim nächsten <strong>Wochenwechsel</strong> macht der Verein dem Manager ein Angebot, als erstes der Angebote dieser Woche, im Angebotsfenster des Spiels mit dem Vertrag und Saisonziel, die der Verein anbietet. Der Manager nimmt es dort an oder lehnt es ab; den Wechsel führt dann das Spiel selbst durch, genau wie bei einem Angebot, das es von sich aus macht. Bei einem Angebot zur neuen Saison gibt es in dieser Woche keine Angebote mit sofortigem Antritt. Angebote bekommt nur ein Manager mit Verein; ein Manager ohne Verein kann sofort wechseln.</dd>
             </dl>
-            <p>Abgelehnt wird der Wechsel, wenn inzwischen ein anderer Manager den Verein führt oder für die neue Saison schon ein Vereinswechsel feststeht. Nach dem Tagesabschluss zeigt die Registerkarte beim nächsten <span class="btn-tag">Neu laden</span>, ob der Wechsel geklappt hat.</p>
+            <p>Abgelehnt werden Wechsel und Angebot, wenn inzwischen ein anderer Manager den Verein führt oder für die neue Saison schon ein Vereinswechsel feststeht; ein Angebot außerdem, wenn das Spiel für diese Woche schon ein anderes Angebot fest eingeplant hat. Danach zeigt die Registerkarte beim nächsten <span class="btn-tag">Neu laden</span>, ob der Wechsel geklappt hat oder das Angebot eingetroffen ist.</p>
           </fieldset>
         </div>
       </section>
@@ -445,6 +491,11 @@
             <legend>Überheblichkeit der Favoriten</legend>
             <p>Ist eine Mannschaft deutlich stärker als ihr Gegner, spielt sie im Spiel ab und zu überheblich und nur mit 98, 90 oder 70 Prozent ihrer Stärke. Wie oft das passiert, hängt von ihrem Siegeswillen ab; ohne Siegeswillen trifft es einen klaren Favoriten in etwa jedem fünften Spiel, bei hohem Siegeswillen nie. Deshalb gewinnen schwächere Mannschaften öfter, als ihre Stärke erwarten lässt.</p>
             <p>Unter <span class="menu-path">Spielmechaniken → Überheblichkeit der Favoriten</span> wird das seltener: <span class="menu-path">Seltener</span> mit zwei Dritteln, <span class="menu-path">Viel seltener</span> mit einem Drittel der Wahrscheinlichkeit, <span class="menu-path">Aus</span> gar nicht mehr. Das gilt für alle Mannschaften, für berechnete Spiele wie für das 3D-Spiel, ab dem nächsten Spiel. Die Einstellung gilt, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.</p>
+          </fieldset>
+          <fieldset class="groupbox">
+            <legend>Jugendtalente</legend>
+            <p>Kommt ein neuer Jugendspieler zu einem Verein, etwa nach einem Jugendtag, würfelt das Spiel sein Talent. Je höher der Jugendetat des Vereins, desto größer die Chance auf ein riesiges oder großes Talent; bei 500.000 DM Jugendetat sind es 7 % riesig, 13 % groß, 47 % mittel, 20 % klein und 13 % keins.</p>
+            <p>Unter <span class="menu-path">Spielmechaniken → Jugendtalente</span> legen Sie mit <span class="menu-path">Eigene Verteilung</span> selbst fest, mit wie viel Prozent jedes Talent vorkommt; zusammen müssen es 100 % sein. Daneben zeigt die Seite die Verteilung des Spiels beim Jugendetat Ihres Vereins. Die eigene Verteilung gilt für die neuen Jugendspieler aller Vereine; wer schon im Verein ist, behält sein Talent. <span class="menu-path">Wie im Spiel</span> stellt die Chancen des Spiels wieder her. Die Einstellung gilt, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.</p>
           </fieldset>
         </div>
       </section>
@@ -488,6 +539,7 @@
               <li>Bei <strong>Torhütern</strong> zeigt das Spiel eine niedrigere Kondition an als gespeichert.</li>
               <li>Mehrere Manager: Zeigt der Trainer nicht den Manager, der am Zug ist, wählen Sie ihn im Menü <span class="menu-path">Trainer</span>.</li>
               <li>Die Einstellungen unter <span class="menu-path">Verein → Saisonende</span> speichert das Spiel nicht im Spielstand; nach einem Neustart des Spiels sind sie neu zu setzen.</li>
+              <li>Das <span class="menu-path">Fernsehgeld</span> und die Verteilung der <span class="menu-path">Jugendtalente</span> setzt der Trainer nach einem Neustart des Spiels nur dann wieder, wenn er dazwischen geöffnet blieb.</li>
             </ul>
           </fieldset>
 

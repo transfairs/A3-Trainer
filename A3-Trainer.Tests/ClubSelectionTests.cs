@@ -156,8 +156,8 @@ namespace A3_Trainer.Tests
             using (PlayerView view = View(m))
             {
                 view.ShowClub(new ClubKey(14, 1));
-                TestHelpers.Get<NumericUpDown>(view, "teamCondition").Value = 80;
-                TestHelpers.Get<NumericUpDown>(view, "teamFreshness").Value = 90;
+                TestHelpers.Get<TextBox>(view, "teamCondition").Text = "80";
+                TestHelpers.Get<TextBox>(view, "teamFreshness").Text = "90";
 
                 TestHelpers.Click(TestHelpers.Get<Button>(view, "teamApply"));
 
@@ -169,12 +169,137 @@ namespace A3_Trainer.Tests
         });
 
         [Fact]
+        public void SetTeamValues_SetsEveryFilledField_AndCountsTheAge_OnTheGamesDate()
+        {
+            FakeGameMemory m = Clubs();
+            var game = new A3Game(m);
+            GameDate today = game.Today().Value;
+            var values = new TeamValues { Strength = 12, Talent = 1, FormBase = 15, Age = 25, ContractEndYear = 2004 };
+
+            Assert.Equal(2, game.SetTeamValues(new ClubKey(14, 1), values));
+            foreach (Player player in game.ReadPlayers(new ClubKey(14, 1)))
+            {
+                Assert.Equal(12, player.Strength);
+                Assert.Equal(1, player.Talent);
+                Assert.Equal(15, player.FormBase);
+                Assert.Equal(2004, player.ContractEndYear);
+                Assert.Equal(25, player.BirthDate.AgeOn(today));
+            }
+            Assert.Equal(10, game.ReadPlayers(new ClubKey(14, 10)).Single().Strength); // other club untouched
+            Assert.Equal(0, game.SetTeamValues(new ClubKey(14, 1), values));
+        }
+
+        [Fact]
+        public void SetTeamValues_MovesTheDayThePlayersJoined_YearsBack()
+        {
+            FakeGameMemory m = Clubs();
+            m.PutUInt16(Record(1041) + RecordOffset.StationCount, 0); // no club in the record: stays
+            var game = new A3Game(m);
+            GameDate today = game.Today().Value;
+
+            Assert.Equal(1, game.SetTeamValues(new ClubKey(14, 1), new TeamValues { YearsAtClub = 5 }));
+            Assert.Equal(new GameDate(today.Year - 5, today.Month, today.Day),
+                game.ReadPlayers(new ClubKey(14, 1)).Single(p => p.Index == 1039).JoinedClub);
+            Assert.Equal(today.Day, m.Get(Record(1039) + RecordOffset.Stations));
+            Assert.Equal(1, m.GetUInt16(Record(1039) + RecordOffset.StationCount));
+            Assert.Equal(0, game.SetTeamValues(new ClubKey(14, 1), new TeamValues { YearsAtClub = 5 }));
+
+            var player = new Player { Stations = 1, JoinedClub = new GameDate(1999, 7, 4) };
+            new TeamValues { YearsAtClub = 3 }.ApplyTo(player, null);
+            Assert.Equal(new GameDate(1999, 7, 4), player.JoinedClub);
+        }
+
+        [Fact]
+        public void YearsBefore_MovesA29February()
+        {
+            Assert.Equal(new GameDate(1995, 9, 19), TeamValues.YearsBefore(new GameDate(1999, 9, 19), 4));
+            Assert.Equal(new GameDate(1999, 2, 28), TeamValues.YearsBefore(new GameDate(2000, 2, 29), 1));
+            Assert.Equal(new GameDate(1996, 2, 29), TeamValues.YearsBefore(new GameDate(2000, 2, 29), 4));
+        }
+
+        [Fact]
+        public void BirthDateForAge_KeepsDayAndMonth_AndMovesA29February()
+        {
+            var today = new GameDate(2000, 7, 4);
+            Assert.Equal(new GameDate(1975, 3, 1), TeamValues.BirthDateForAge(new GameDate(1970, 3, 1), 25, today));
+            Assert.Equal(new GameDate(1974, 12, 24), TeamValues.BirthDateForAge(new GameDate(1970, 12, 24), 25, today));
+            Assert.Equal(new GameDate(1975, 7, 4), TeamValues.BirthDateForAge(new GameDate(1980, 7, 4), 25, today));
+            Assert.Equal(new GameDate(1975, 2, 28), TeamValues.BirthDateForAge(new GameDate(1972, 2, 29), 25, today));
+
+            // Without the game's date or a valid birth date the age stays.
+            var player = new Player { BirthDate = new GameDate(1970, 3, 1) };
+            new TeamValues { Age = 20 }.ApplyTo(player, null);
+            Assert.Equal(new GameDate(1970, 3, 1), player.BirthDate);
+            player.BirthDate = new GameDate(0, 0, 0);
+            new TeamValues { Age = 20 }.ApplyTo(player, today);
+            Assert.Equal(new GameDate(0, 0, 0), player.BirthDate);
+        }
+
+        [Fact]
+        public void TeamPage_SetsTheFilledFields_AndNamesAWrongOne() => StaThread.Run(() =>
+        {
+            FakeGameMemory m = Clubs();
+            using (PlayerView view = View(m))
+            {
+                view.ShowClub(new ClubKey(14, 1));
+                Label status = TestHelpers.Get<Label>(view, "status");
+                Button apply = TestHelpers.Get<Button>(view, "teamApply");
+
+                TestHelpers.Click(apply);
+                Assert.Equal("Kein Wert eingetragen", status.Text);
+
+                foreach (var (field, text, problem) in new[]
+                {
+                    ("teamStrength", "0", "Stärke: 1 bis 255"),
+                    ("teamForm", "21", "Form: 0 bis 20"),
+                    ("teamAge", "x", "Alter: 14 bis 50"),
+                    ("teamContractEnd", "1989", "Vertrag bis: 1990 bis 2100"),
+                    ("teamYearsAtClub", "21", "Im Verein seit: 0 bis 20"),
+                    ("teamCondition", "101", "Kondition: 0 bis 100"),
+                    ("teamFreshness", "-1", "Frische: 0 bis 100"),
+                })
+                {
+                    TextBox box = TestHelpers.Get<TextBox>(view, field);
+                    box.Text = text;
+                    m.Writes.Clear();
+                    TestHelpers.Click(apply);
+                    Assert.Equal(problem, status.Text);
+                    Assert.Empty(m.Writes);
+                    box.Text = "";
+                }
+
+                TestHelpers.Get<TextBox>(view, "teamStrength").Text = " 13 ";
+                TestHelpers.Get<ComboBox>(view, "teamTalent").SelectedIndex = 5; // keins
+                TestHelpers.Click(apply);
+                Assert.Equal("2 Spieler geändert", status.Text);
+                Assert.All(new A3Game(m).ReadPlayers(new ClubKey(14, 1)), p => Assert.Equal(13, p.Strength));
+                Assert.All(new A3Game(m).ReadPlayers(new ClubKey(14, 1)), p => Assert.Equal(4, p.Talent));
+                Assert.Equal(5509, Condition(m, 1039)); // empty fields stay
+            }
+        });
+
+        [Fact]
+        public void Freezing_NeedsAValue_InItsField() => StaThread.Run(() =>
+        {
+            using (PlayerView view = View(Clubs()))
+            {
+                view.ShowClub(new ClubKey(14, 1));
+                CheckBox freeze = TestHelpers.Get<CheckBox>(view, "freezeFreshness");
+                freeze.Checked = true;
+                Assert.False(freeze.Checked);
+                Assert.Equal("Zum Einfrieren 0 bis 100 eintragen", TestHelpers.Get<Label>(view, "status").Text);
+                Assert.False(TestHelpers.Get<Timer>(view, "freezeTimer").Enabled);
+            }
+        });
+
+        [Fact]
         public void SetForAll_ReportsAWriteError() => StaThread.Run(() =>
         {
             using (PlayerView view = View(Clubs()))
             {
                 view.ShowClub(new ClubKey(14, 1));
                 TestHelpers.Set(view, "game", new A3Game(new ReadOnlyGameMemory(Clubs())));
+                TestHelpers.Get<TextBox>(view, "teamCondition").Text = "100";
 
                 TestHelpers.Click(TestHelpers.Get<Button>(view, "teamApply"));
 
@@ -189,7 +314,7 @@ namespace A3_Trainer.Tests
             using (PlayerView view = View(m))
             {
                 view.ShowClub(new ClubKey(14, 1));
-                TestHelpers.Get<NumericUpDown>(view, "teamCondition").Value = 77;
+                TestHelpers.Get<TextBox>(view, "teamCondition").Text = "77";
                 CheckBox freeze = TestHelpers.Get<CheckBox>(view, "freezeCondition");
                 Timer timer = TestHelpers.Get<Timer>(view, "freezeTimer");
 
@@ -206,7 +331,7 @@ namespace A3_Trainer.Tests
                 Assert.Equal(7700, m.GetUInt16(Compact(0) + CompactOffset.Condition));
 
                 // Also freezing freshness keeps the club it started on.
-                TestHelpers.Get<NumericUpDown>(view, "teamFreshness").Value = 50;
+                TestHelpers.Get<TextBox>(view, "teamFreshness").Text = "50";
                 TestHelpers.Get<CheckBox>(view, "freezeFreshness").Checked = true;
                 Assert.Equal(5000, Freshness(m, 1041));
 
@@ -224,6 +349,7 @@ namespace A3_Trainer.Tests
             using (PlayerView view = View(m))
             {
                 CheckBox freeze = TestHelpers.Get<CheckBox>(view, "freezeCondition");
+                TestHelpers.Get<TextBox>(view, "teamCondition").Text = "100";
                 view.ShowClub(new ClubKey(14, 1));
                 freeze.Checked = true;
                 view.ShowClub(new ClubKey(14, 1)); // reload keeps it
@@ -250,6 +376,7 @@ namespace A3_Trainer.Tests
             using (PlayerView view = View(m))
             {
                 view.ShowClub(new ClubKey(14, 1));
+                TestHelpers.Get<TextBox>(view, "teamCondition").Text = "100";
                 TestHelpers.Get<CheckBox>(view, "freezeCondition").Checked = true;
 
                 TestHelpers.Set(view, "game", new A3Game(new ReadOnlyGameMemory(Clubs())));
@@ -288,6 +415,7 @@ namespace A3_Trainer.Tests
                 Assert.Equal("A3-Trainer :: Verein: Aarhus IL", window.Text);
                 Assert.Equal(new[] { 9590 }, Listed(view));
 
+                TestHelpers.Get<TextBox>(view, "teamCondition").Text = "100";
                 TestHelpers.Get<CheckBox>(view, "freezeCondition").Checked = true;
                 window.OnGameLost();
                 Assert.False(TestHelpers.Get<CheckBox>(view, "freezeCondition").Checked);
@@ -302,6 +430,7 @@ namespace A3_Trainer.Tests
             {
                 view.ShowClub(new ClubKey(14, 1));
                 m.Writes.Clear();
+                TestHelpers.Get<TextBox>(view, "teamCondition").Text = "100";
                 TestHelpers.Get<ProcessMemory>(view, "memory").mProc.Process = null;
                 TestHelpers.ExpectDialog("Error", () => TestHelpers.Click(TestHelpers.Get<Button>(view, "teamApply")));
                 Assert.Empty(m.Writes);

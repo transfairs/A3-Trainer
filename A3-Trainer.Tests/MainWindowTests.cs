@@ -31,7 +31,7 @@ namespace A3_Trainer.Tests
             var window = new MainWindow();
             var game = new A3Game(m);
             TestHelpers.Set(window, "game", game);
-            foreach (string view in new[] { "playerView", "clubView", "identityView", "stadiumView", "boardView", "financesView", "investmentsView", "managerView", "personView", "careerView", "stocksView", "jobView", "leagueView" })
+            foreach (string view in new[] { "playerView", "clubView", "identityView", "stadiumView", "boardView", "financesView", "investmentsView", "managerView", "personView", "careerView", "stocksView", "jobView", "leagueView", "rankingView", "tvMoneyView", "youthTalentView" })
                 TestHelpers.Set(TestHelpers.Get<object>(window, view), "game", game);
             if (attached)
                 TestHelpers.Get<ProcessMemory>(window, "memory").mProc.Process = Process.GetCurrentProcess();
@@ -181,6 +181,8 @@ namespace A3_Trainer.Tests
                 Assert.Equal(hamburg, TestHelpers.Get<ClubView>(window, "clubView").Club);
                 Assert.Equal(hamburg, TestHelpers.Get<IdentityView>(window, "identityView").Club);
                 Assert.Equal(hamburg, TestHelpers.Get<StadiumView>(window, "stadiumView").Club);
+                Assert.Equal(hamburg, TestHelpers.Get<SpiritView>(window, "spiritView").Club);
+                Assert.Equal(hamburg, TestHelpers.Get<StaffView>(window, "staffView").Club);
                 Assert.Equal("Hamburger FC", TestHelpers.Get<TextBox>(TestHelpers.Get<ClubView>(window, "clubView"), "clubName").Text);
 
                 countries.SelectedIndex = 0; // Dänemark
@@ -498,6 +500,18 @@ namespace A3_Trainer.Tests
                 TestHelpers.Click(MenuItem(window, "Verein", "Saisonende"));
                 Assert.IsType<LeagueView>(Shown(window));
                 Assert.Equal("A3-Trainer :: Saisonende: Aufsteiger und Abschlusstabellen", window.Text);
+
+                TestHelpers.Click(MenuItem(window, "Verein", "5-Jahres-Wertung"));
+                Assert.IsType<RankingView>(Shown(window));
+                Assert.Equal("A3-Trainer :: 5-Jahres-Wertung der Europapokale", window.Text);
+
+                TestHelpers.Click(MenuItem(window, "Verein", "Fernsehgeld"));
+                Assert.IsType<TvMoneyView>(Shown(window));
+                Assert.Equal("A3-Trainer :: Fernsehgeld der Ligen", window.Text);
+
+                TestHelpers.Click(MenuItem(window, "Spielmechaniken", "Jugendtalente"));
+                Assert.IsType<YouthTalentView>(Shown(window));
+                Assert.Equal("A3-Trainer :: Talente neuer Jugendspieler", window.Text);
 
                 TestHelpers.Invoke(window, "OnClubChosen", A3_Trainer.Model.ClubKey.National(14));
                 Assert.Equal("A3-Trainer :: Nationalmannschaft: 14", window.Text);

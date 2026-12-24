@@ -89,6 +89,9 @@ namespace A3_Trainer.Tests
             // The index of every investment partner, a dword each.
             for (int partner = 0; partner < Tables.InvestmentPartners.Length; partner++)
                 known.Add(A3Addresses.InvestmentIndices + (uint)(partner * 4));
+            // The TV money factor of every league, a dword each.
+            foreach (TvLeague league in TvLeague.All())
+                known.Add(A3Addresses.TvMoneyFactors + (uint)(league.Slot * 4));
 
             List<string> addresses = Table.Descendants("Address").Select(a => a.Value).ToList();
             Assert.NotEmpty(addresses);
@@ -99,6 +102,18 @@ namespace A3_Trainer.Tests
                 uint absolute = ImageBase + uint.Parse(m.Groups[1].Value, NumberStyles.HexNumber);
                 Assert.True(known.Contains(absolute), $"{address} (0x{absolute:X8}) isn't in A3Addresses");
             }
+        }
+
+        [Fact]
+        public void OwnClubEntriesLieInTheOwnClubsCopy()
+        {
+            const uint copy = 0x00A6BFB8;
+            Assert.Equal(copy + A3Addresses.ClubCopyLicence, A3Addresses.OwnClubLicence);
+            Assert.Equal(copy + A3Addresses.ClubSeasonStartMoney - A3Addresses.ClubCopyFinanceShift, A3Addresses.SeasonStartMoney);
+            Assert.Equal(copy + A3Addresses.ClubCopyMood, A3Addresses.OwnClubMood);
+            Assert.Equal(copy + A3Addresses.ClubCopyRespect, A3Addresses.OwnClubRespect);
+            Assert.Equal(copy + A3Addresses.ClubCopyDismissManager, A3Addresses.OwnClubDismissManager);
+            Assert.Equal(copy + A3Addresses.ClubCopyDismissTrainer, A3Addresses.OwnClubDismissTrainer);
         }
 
         [Fact]

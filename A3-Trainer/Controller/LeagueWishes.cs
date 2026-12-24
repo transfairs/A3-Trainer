@@ -11,22 +11,27 @@ namespace A3_Trainer.Controller
     /// order of the countries whose leagues the game doesn't play (their champions and European cup places).
     /// </summary>
     /// <remarks>
-    /// A stub is placed in the game process. Three calls of the candidates' shuffle (LeagueCode: Germany north and
-    /// south, every other country) go to thunks that let the game shuffle and then move the wished clubs to the front
-    /// of the order, so they rise first; the others keep their random order. The call of the final tables at the
+    /// A stub is placed in the game process. Four calls of the candidates' shuffle (LeagueCode: Germany north and
+    /// south, every other country, Spain as a side country) go to thunks that let the game shuffle and then move the
+    /// wished clubs to the front of the order, so they rise first; the others keep their random order. Spain as main
+    /// country draws its three risers instead (LeagueCode.Pick); its thunk lets the game draw and then puts the wished
+    /// clubs into the first of the drawn places. The call of the final tables at the
     /// season end goes to a thunk that first writes points in the wished order (the best club's points plus 7, down
     /// by one per place), then clears all wishes, and jumps on. The redirects live in the running process only.
     ///
     /// Stub layout: +0x00 signature, +0x08 wish byte per club (club array number), +0x208 wished final order per
-    /// country (8 club numbers in the country, 0xFF = none), +0x5C0 work fields, +0x600 code.
+    /// country (8 club numbers in the country, 0xFF = none), +0x5C0 work fields, +0x600 code. A stub of the earlier
+    /// layout (signature A3LIGA01, without the Spanish thunks) is replaced, its wishes taken over.
     /// </remarks>
     internal sealed class LeagueWishes
     {
         /// <summary>Absolute addresses of the call sites and game functions the stub uses.</summary>
         internal sealed class Targets
         {
-            /// <summary>The shuffle and its three calls.</summary>
-            internal uint Shuffle, GermanyNorthSite, GermanySouthSite, GenericSite;
+            /// <summary>The shuffle and its four calls.</summary>
+            internal uint Shuffle, GermanyNorthSite, GermanySouthSite, GenericSite, SpainSideSite;
+            /// <summary>The draw of Spain as main country and its call.</summary>
+            internal uint Pick, SpainMainSite;
             /// <summary>The final tables and their call at the season end.</summary>
             internal uint FinalTables, FinalTablesSite;
             /// <summary>Where the club index table and the simple tables are.</summary>
@@ -40,6 +45,9 @@ namespace A3_Trainer.Controller
             GermanyNorthSite = LeagueCode.GermanyNorthSite,
             GermanySouthSite = LeagueCode.GermanySouthSite,
             GenericSite = LeagueCode.GenericSite,
+            SpainSideSite = LeagueCode.SpainSideSite,
+            Pick = LeagueCode.Pick,
+            SpainMainSite = LeagueCode.SpainMainSite,
             FinalTables = LeagueCode.FinalTables,
             FinalTablesSite = LeagueCode.FinalTablesSite,
             ClubIndexTable = A3Addresses.ClubIndexTable,
@@ -47,15 +55,20 @@ namespace A3_Trainer.Controller
         };
 
         /// <summary>Marks the start of an installed stub, so a trainer started later finds it again.</summary>
-        internal static readonly byte[] Signature = Encoding.ASCII.GetBytes("A3LIGA01");
+        internal static readonly byte[] Signature = Encoding.ASCII.GetBytes("A3LIGA02");
+        /// <summary>The signature of the earlier layout, whose stub is replaced.</summary>
+        internal static readonly byte[] OldSignature = Encoding.ASCII.GetBytes("A3LIGA01");
+        private const int OldThunkCount = 4;
         internal const int WishOffset = 0x08;
         internal const int WishSlots = 0x200;
         internal const int OrderOffset = 0x208;
         internal const int WorkOffset = 0x5C0;
         internal const int CodeOffset = 0x600;
         internal const int StubSize = 0x1000;
-        // Thunks in the code, in this order: Germany north, Germany south, every other country, final tables.
-        private const int ThunkCount = 4;
+        // Thunks in the code, in this order: Germany north, Germany south, every other country, final tables, Spain as
+        // a side country, Spain as main country.
+        private const int ThunkCount = 6;
+        private const int FinalTablesThunk = 3;
         internal const int ThunkSize = 0x100;
 
         private readonly IGameMemory memory;
@@ -70,8 +83,15 @@ namespace A3_Trainer.Controller
             this.targets = targets ?? Game;
         }
 
-        private uint[] Sites => new[] { this.targets.GermanyNorthSite, this.targets.GermanySouthSite, this.targets.GenericSite, this.targets.FinalTablesSite };
-        private uint[] Originals => new[] { this.targets.Shuffle, this.targets.Shuffle, this.targets.Shuffle, this.targets.FinalTables };
+        private uint[] Sites => new[]
+        {
+            this.targets.GermanyNorthSite, this.targets.GermanySouthSite, this.targets.GenericSite, this.targets.FinalTablesSite,
+            this.targets.SpainSideSite, this.targets.SpainMainSite,
+        };
+        private uint[] Originals => new[]
+        {
+            this.targets.Shuffle, this.targets.Shuffle, this.targets.Shuffle, this.targets.FinalTables, this.targets.Shuffle, this.targets.Pick,
+        };
 
         private static int ThunkOffset(int thunk) => CodeOffset + thunk * ThunkSize;
 
@@ -127,13 +147,26 @@ namespace A3_Trainer.Controller
             if (callTargets.Any(t => !t.HasValue))
                 return null;
 
-            // Every site must go to the original function or to its thunk in one and the same stub of ours.
-            uint? stub = null;
+            // Every site must go to the original function or to its thunk in one and the same stub of ours; the first
+            // sites may still go to a stub of the earlier layout.
+            uint? stub = null, old = null;
+            bool[] redirect = new bool[sites.Length];
             for (int i = 0; i < sites.Length; i++)
             {
                 if (callTargets[i].Value == originals[i])
+                {
+                    redirect[i] = true;
                     continue;
-                uint? found = this.StubAt(callTargets[i].Value - (uint)ThunkOffset(i));
+                }
+                uint thunkStart = callTargets[i].Value - (uint)ThunkOffset(i);
+                uint? found = this.StubAt(thunkStart, Signature);
+                uint? earlier = i < OldThunkCount ? this.StubAt(thunkStart, OldSignature) : null;
+                if (earlier.HasValue && (!old.HasValue || old == earlier))
+                {
+                    old = earlier;
+                    redirect[i] = true;
+                    continue;
+                }
                 if (!found.HasValue || (stub.HasValue && stub != found))
                     return null;
                 stub = found;
@@ -144,12 +177,16 @@ namespace A3_Trainer.Controller
                 stub = this.code.AllocateExecutable(StubSize);
                 if (!stub.HasValue)
                     return null;
-                this.memory.Write(stub.Value, BuildStub(stub.Value, this.targets));
+                byte[] built = BuildStub(stub.Value, this.targets);
+                byte[] wishes = old.HasValue ? this.memory.Read(old.Value + WishOffset, OrderOffset + LeagueCode.CountryCount * LeagueCode.SimpleTableClubs - WishOffset) : null;
+                if (wishes != null)
+                    Array.Copy(wishes, 0, built, WishOffset, wishes.Length);
+                this.memory.Write(stub.Value, built);
             }
 
             for (int i = 0; i < sites.Length; i++)
             {
-                if (callTargets[i].Value == originals[i] && !this.Redirect(sites[i], stub.Value + (uint)ThunkOffset(i)))
+                if (redirect[i] && !this.Redirect(sites[i], stub.Value + (uint)ThunkOffset(i)))
                     return null;
             }
             return stub;
@@ -167,7 +204,7 @@ namespace A3_Trainer.Controller
         private uint? FindInstalledStub()
         {
             uint? target = this.ReadCallTarget(this.targets.FinalTablesSite);
-            return target.HasValue && target.Value != this.targets.FinalTables ? this.StubAt(target.Value - (uint)ThunkOffset(ThunkCount - 1)) : null;
+            return target.HasValue && target.Value != this.targets.FinalTables ? this.StubAt(target.Value - (uint)ThunkOffset(FinalTablesThunk), Signature) : null;
         }
 
         private uint? ReadCallTarget(uint callSite)
@@ -178,10 +215,10 @@ namespace A3_Trainer.Controller
             return unchecked((uint)(callSite + 5 + BitConverter.ToInt32(call, 1)));
         }
 
-        private uint? StubAt(uint stub)
+        private uint? StubAt(uint stub, byte[] expected)
         {
-            byte[] signature = this.memory.Read(stub, Signature.Length);
-            return signature != null && signature.SequenceEqual(Signature) ? stub : (uint?)null;
+            byte[] signature = this.memory.Read(stub, expected.Length);
+            return signature != null && signature.SequenceEqual(expected) ? stub : (uint?)null;
         }
 
         /// <summary>Builds the complete stub (data + code) at <paramref name="stubBase"/> - see the class remarks.</summary>
@@ -193,7 +230,7 @@ namespace A3_Trainer.Controller
                 stub[i] = 0xFF;
 
             uint wish = stubBase + WishOffset, orders = stubBase + OrderOffset;
-            uint vList = stubBase + WorkOffset, vElem = vList + 4, vN = vList + 8, vPerm = vList + 12, vBase = vList + 16;
+            uint vList = stubBase + WorkOffset, vElem = vList + 4, vN = vList + 8, vPerm = vList + 12, vBase = vList + 16, vTotal = vList + 20;
 
             // The thunks, each at its fixed offset; then the shared routine behind them.
             byte[][] thunks =
@@ -201,19 +238,24 @@ namespace A3_Trainer.Controller
                 PromotionThunk(t, LeagueCode.GermanyNorthList, 1, LeagueCode.Germany),
                 PromotionThunk(t, LeagueCode.GermanySouthList, 1, LeagueCode.Germany),
                 PromotionThunk(t, LeagueCode.GenericList, 2, null),
+                FinalTables(t, wish, orders),
+                PromotionThunk(t, LeagueCode.SpainSideList, 2, LeagueCode.Spain),
+                PickThunk(t, LeagueCode.SpainMainList, LeagueCode.Spain),
             };
             for (int i = 0; i < thunks.Length; i++)
                 Copy(thunks[i], i);
-            Copy(FinalTablesThunk(t, wish, orders), ThunkCount - 1);
 
-            byte[] common = WishesFirst(wish, vList, vElem, vN, vPerm, vBase);
+            byte[] common = WishesFirst(wish, vList, vElem, vN, vPerm, vBase, vTotal);
             int commonOffset = ThunkOffset(ThunkCount);
             if (commonOffset + common.Length > StubSize)
                 throw new InvalidOperationException("League stub doesn't fit.");
             Array.Copy(common, 0, stub, commonOffset, common.Length);
             // The promotion thunks call the shared routine through a fixed address.
             for (int i = 0; i < thunks.Length; i++)
-                Patch(stub, ThunkOffset(i), stubBase + (uint)commonOffset);
+            {
+                if (i != FinalTablesThunk)
+                    Patch(stub, ThunkOffset(i), stubBase + (uint)commonOffset);
+            }
             return stub;
 
             void Copy(byte[] thunk, int index)
@@ -233,7 +275,30 @@ namespace A3_Trainer.Controller
                 c.Op(0x8D, 0x85).U32(unchecked((uint)list)).Op(0xA3).U32(vList); // lea eax, [ebp+list]; mov [vList], eax
                 c.Op(0xC7, 0x05).U32(vElem).U32((uint)element);
                 c.Op(0x0F, 0xBF, 0x44, 0x24, 0x24).Op(0xA3).U32(vN);          // movsx eax, word [esp+0x24]; count
+                c.Op(0xA3).U32(vTotal);
                 c.Op(0x8B, 0x44, 0x24, 0x28).Op(0xA3).U32(vPerm);             // mov eax, [esp+0x28]; permutation
+                return Finish(c, targets, country);
+            }
+
+            // The draw's thunk: the game draws, then the work fields (places = what it drew, at most the candidates).
+            byte[] PickThunk(Targets targets, int list, int country)
+            {
+                X86 c = new X86();
+                c.Op(0xFF, 0x74, 0x24, 0x0C).Op(0xFF, 0x74, 0x24, 0x0C).Op(0xFF, 0x74, 0x24, 0x0C); // push the three arguments
+                c.Call(targets.Pick, 3);
+                c.Op(0x60);                                                   // pushad
+                c.Op(0x8D, 0x85).U32(unchecked((uint)list)).Op(0xA3).U32(vList); // lea eax, [ebp+list]; mov [vList], eax
+                c.Op(0xC7, 0x05).U32(vElem).U32(2);
+                c.Op(0x0F, 0xBF, 0x44, 0x24, 0x24);                           // movsx eax, word [esp+0x24]: to pick
+                c.Op(0x0F, 0xBF, 0x4C, 0x24, 0x28);                           // movsx ecx, word [esp+0x28]: candidates
+                c.Op(0x39, 0xC8).Op(0x7E, 0x02).Op(0x89, 0xC8);               // cmp eax, ecx; jle +2; mov eax, ecx
+                c.Op(0xA3).U32(vN).Op(0x89, 0x0D).U32(vTotal);
+                c.Op(0x8B, 0x44, 0x24, 0x2C).Op(0xA3).U32(vPerm);             // mov eax, [esp+0x2C]; picks
+                return Finish(c, targets, country);
+            }
+
+            byte[] Finish(X86 c, Targets targets, int? country)
+            {
                 if (country.HasValue)
                     c.Op(0xB8).U32((uint)country.Value);                      // mov eax, country
                 else
@@ -260,13 +325,15 @@ namespace A3_Trainer.Controller
             throw new InvalidOperationException("League thunk without routine call.");
         }
 
-        // Moves the wished candidates to the front of the shuffled order: for each candidate i that is wished, the
-        // position holding i is swapped with the next front position.
-        private static byte[] WishesFirst(uint wish, uint vList, uint vElem, uint vN, uint vPerm, uint vBase)
+        // Moves the wished candidates to the front of the order (vN places of vTotal candidates): for each candidate i
+        // that is wished, the place holding i is swapped with the next front place; without one (a draw of fewer
+        // places) i goes into the front place. Stops when the front places are used up.
+        private static byte[] WishesFirst(uint wish, uint vList, uint vElem, uint vN, uint vPerm, uint vBase, uint vTotal)
         {
             X86 c = new X86();
             c.Op(0x31, 0xDB, 0x31, 0xF6);                                     // xor ebx, ebx (i); xor esi, esi (front)
-            c.Label("next").Op(0x3B, 0x1D).U32(vN).Jcc(0x8D, "end");          // cmp ebx, [vN]; jge end
+            c.Label("next").Op(0x3B, 0x1D).U32(vTotal).Jcc(0x8D, "end");      // cmp ebx, [vTotal]; jge end
+            c.Op(0x3B, 0x35).U32(vN).Jcc(0x8D, "end");                        // cmp esi, [vN]; jge end
             c.Op(0x8B, 0x15).U32(vList);                                      // mov edx, [vList]
             c.Op(0x83, 0x3D).U32(vElem).Op(0x01).Jcc(0x85, "word");           // cmp dword [vElem], 1; jne word
             c.Op(0x0F, 0xB6, 0x04, 0x1A).Jmp("club");                         // movzx eax, byte [edx+ebx]
@@ -275,9 +342,10 @@ namespace A3_Trainer.Controller
             c.Op(0x3D).U32(WishSlots).Jcc(0x83, "skip");                      // cmp eax, slots; jae skip
             c.Op(0x80, 0xB8).U32(wish).Op(0x00).Jcc(0x84, "skip");            // cmp byte [eax+wish], 0; je skip
             c.Op(0x8B, 0x3D).U32(vPerm).Op(0x89, 0xF1);                       // mov edi, [vPerm]; mov ecx, esi
-            c.Label("find").Op(0x3B, 0x0D).U32(vN).Jcc(0x8D, "skip");         // cmp ecx, [vN]; jge skip
+            c.Label("find").Op(0x3B, 0x0D).U32(vN).Jcc(0x8D, "put");          // cmp ecx, [vN]; jge put
             c.Op(0x66, 0x39, 0x1C, 0x4F).Jcc(0x84, "swap");                   // cmp [edi+ecx*2], bx; je swap
             c.Op(0x41).Jmp("find");                                           // inc ecx
+            c.Label("put").Op(0x66, 0x89, 0x1C, 0x77).Op(0x46).Jmp("skip");   // mov [edi+esi*2], bx; inc esi
             c.Label("swap").Op(0x66, 0x8B, 0x04, 0x77);                       // mov ax, [edi+esi*2]
             c.Op(0x66, 0x8B, 0x14, 0x4F);                                     // mov dx, [edi+ecx*2]
             c.Op(0x66, 0x89, 0x14, 0x77).Op(0x66, 0x89, 0x04, 0x4F);          // swap
@@ -288,7 +356,7 @@ namespace A3_Trainer.Controller
         }
 
         // The season end's final tables: points in the wished order, wishes cleared, then the game's function.
-        private static byte[] FinalTablesThunk(Targets t, uint wish, uint orders)
+        private static byte[] FinalTables(Targets t, uint wish, uint orders)
         {
             X86 c = new X86();
             c.Op(0x60);                                                       // pushad
