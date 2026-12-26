@@ -170,8 +170,9 @@ own club's youth budget next to it, and switches back to the game's chances.
 **Help** (`? → Hilfe`): the online help, built into the trainer from the same page, so both say the same;
 `? → Über` shows version, links and the log folder.
 
-**Cheat Engine table** `A3-Trainer.ct` (included in every release): manager, wealth at the start
-of the season, the own club's points deduction and licence, and base year as fixed entries. The script „Kader (eigener Verein und nächster
+**Cheat Engine table** `A3-Trainer.ct` (included in every release), with fixed entries for the manager, the own club's
+wealth at the start of the season, points deduction and licence, mood, opponents' respect and coach dismissals, the
+base year, the dismissals option, the interest rates, the investment partners' indices and the leagues' TV money. The script „Kader (eigener Verein und nächster
 Gegner)“ reads both squads when activated and creates the trainer's fields for every player
 (positions, talent, foot, nationalities and skin colour as drop-downs, skills "+"/"−", traits and
 character as single bits). For loaded players the entries point to the working copy the game
