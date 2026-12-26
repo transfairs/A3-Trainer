@@ -781,7 +781,7 @@ namespace A3_Trainer.View
             values.Talent = this.teamTalent.SelectedIndex > 0 ? this.teamTalent.SelectedIndex - 1 : (int?)null;
             values.FormBase = Field(this.teamForm, 0, Tables.MaxFormBase, "Form");
             values.Age = Field(this.teamAge, 14, 50, "Alter");
-            values.ContractEndYear = Field(this.teamContractEnd, 1990, 2100, "Vertrag bis");
+            values.ContractEndYear = Field(this.teamContractEnd, this.game.FirstContractEndYear(), 2100, "Vertrag bis");
             values.YearsAtClub = Field(this.teamYearsAtClub, 0, 20, "Im Verein seit");
             values.Condition = Field(this.teamCondition, 0, 100, "Kondition") * 100;
             values.Freshness = Field(this.teamFreshness, 0, 100, "Frische") * 100;
@@ -1125,6 +1125,19 @@ namespace A3_Trainer.View
             }
             if (!this.ReadChildren(edited))
                 return;
+            // An untouched end stays, even one that has passed or that the field can't show; a new one has to leave the
+            // player eligible.
+            int contractEnd = (int)this.contractEnd.Value;
+            if (contractEnd != Math.Min(Math.Max(this.shown.ContractEndYear, (int)this.contractEnd.Minimum), (int)this.contractEnd.Maximum))
+            {
+                int first = this.game.FirstContractEndYear();
+                if (contractEnd < first)
+                {
+                    this.status.Text = $"Vertrag bis: frühestens {first}";
+                    return;
+                }
+                edited.ContractEndYear = contractEnd;
+            }
             edited.Position = this.SelectedPosition();
             if (this.nationality.SelectedIndex >= 0)
                 edited.Nationality = this.nationality.SelectedIndex;
@@ -1169,7 +1182,6 @@ namespace A3_Trainer.View
             edited.MatchBonus = (int)this.matchBonus.Value;
             edited.GoalBonus = (int)this.goalBonus.Value;
             edited.ReleaseClause = (int)this.releaseClause.Value;
-            edited.ContractEndYear = (int)this.contractEnd.Value;
             int flags = edited.ContractFlags & ~(ContractFlag.ValidityMask | ContractFlag.ClubOption | ContractFlag.PlayerOption | ContractFlag.RegularPlace);
             flags |= Math.Max(this.validity.SelectedIndex, 0);
             if (this.clubOption.Checked)

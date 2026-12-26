@@ -253,7 +253,7 @@ namespace A3_Trainer.Tests
                     ("teamStrength", "0", "Stärke: 1 bis 255"),
                     ("teamForm", "21", "Form: 0 bis 20"),
                     ("teamAge", "x", "Alter: 14 bis 50"),
-                    ("teamContractEnd", "1989", "Vertrag bis: 1990 bis 2100"),
+                    ("teamContractEnd", "1999", "Vertrag bis: 2000 bis 2100"),
                     ("teamYearsAtClub", "21", "Im Verein seit: 0 bis 20"),
                     ("teamCondition", "101", "Kondition: 0 bis 100"),
                     ("teamFreshness", "-1", "Frische: 0 bis 100"),

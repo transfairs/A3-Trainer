@@ -191,6 +191,34 @@ namespace A3_Trainer.Tests
         });
 
         [Fact]
+        public void Save_RefusesAContractEndThatHasPassed_ButKeepsAnUntouchedOne() => StaThread.Run(() =>
+        {
+            FakeGameMemory m = Squad();
+            uint end = Record(Defender) + RecordOffset.ContractEnd;
+            m.PutUInt16(end, 1980);   // before the field's first year
+            m.PutUInt16(A3Addresses.BaseYear, 1999);
+            using (PlayerView view = View(m))
+            {
+                Select(view, Defender);
+                Field<NumericUpDown>(view, "strength").Value = 12;
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal("Gespeichert", Status(view));
+                Assert.Null(m.WrittenAt(end));
+
+                m.Writes.Clear();
+                Field<NumericUpDown>(view, "contractEnd").Value = 1999;
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal("Vertrag bis: frühestens 2000", Status(view));
+                Assert.Empty(m.Writes);
+
+                Field<NumericUpDown>(view, "contractEnd").Value = 2000;
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal("Gespeichert", Status(view));
+                Assert.Equal(BitConverter.GetBytes((ushort)2000), m.WrittenAt(end));
+            }
+        });
+
+        [Fact]
         public void ShowAndSave_ContractHealthAndForm() => StaThread.Run(() =>
         {
             FakeGameMemory m = Squad();

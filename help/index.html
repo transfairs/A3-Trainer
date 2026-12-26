@@ -222,7 +222,7 @@
             <dl class="field-list">
               <dt>Werte für alle</dt><dd>Stärke, Talent, Form, Alter, Vertrag bis, Im Verein seit, Kondition und Frische für alle Spieler der Liste. Ausgefüllte Felder gelten für alle, leere bleiben unverändert. <span class="btn-tag">Für alle setzen</span> schreibt die Werte sofort.</dd>
               <dt>Alter</dt><dd>In Jahren zum aktuellen Spieldatum; Tag und Monat des Geburtstags bleiben.</dd>
-              <dt>Vertrag bis</dt><dd>Jahr, in dem die Verträge am 30.6. enden.</dd>
+              <dt>Vertrag bis</dt><dd>Jahr, in dem die Verträge am 30.6. enden, frühestens das Ende der laufenden Saison.</dd>
               <dt>Im Verein seit</dt><dd>Wie viele Jahre die Spieler zum aktuellen Spieldatum schon im Verein sind. Davon hängt die Eingespieltheit der Mannschaft am stärksten ab: Das Spiel rechnet sie vor jeder Aufstellung und jedem Spiel neu aus, vor allem aus der Zeit der Spieler im Verein (bis zu fünf Jahre zählen), außerdem aus passenden Positionen, Freundschaften und Feindschaften in der Aufstellung, dem Training und der Amtszeit des Managers. Die neue Eingespieltheit zeigt das Spiel in der nächsten Mannschaftsaufstellung.</dd>
               <dt>Einfrieren</dt><dd>Mit <strong>einfrieren</strong> neben Kondition oder Frische schreibt der Trainer den eingetragenen Wert jede Sekunde zurück, auch wenn das Spiel ihn verändert, solange der Haken gesetzt ist. Das Einfrieren gilt für den Verein, bei dem Sie es eingeschaltet haben, und endet, sobald Sie einen anderen Verein anzeigen oder das Spiel beendet wird.</dd>
             </dl>
@@ -241,7 +241,7 @@
               <dt>Auflaufprämie</dt><dd>In 100 DM pro Spiel.</dd>
               <dt>Torprämie</dt><dd>In 100 DM pro Tor.</dd>
               <dt>Ausstiegsklausel</dt><dd>Feste Ablöse in 10.000 DM, für die der Spieler wechseln darf; 0 = keine.</dd>
-              <dt>Vertrag bis</dt><dd>Jahr, in dem der Vertrag am 30.6. endet.</dd>
+              <dt>Vertrag bis</dt><dd>Jahr, in dem der Vertrag am 30.6. endet, frühestens das Ende der laufenden Saison. Einen Spieler mit abgelaufenem Vertrag zeigt das Spiel als abwesend, er kann nicht aufgestellt werden.</dd>
               <dt>Vertrag gilt</dt><dd>alle Ligen, nur erste Liga, mind. 2. Liga oder mind. 3. Liga.</dd>
               <dt>Optionen</dt><dd>Option Verein bzw. Option Spieler auf Verlängerung und Stammplatzgarantie.</dd>
             </dl>
@@ -515,6 +515,11 @@
           <fieldset class="groupbox">
             <legend>Meine Änderung ist wieder weg</legend>
             <p>War im Spiel gerade die Spielerinfo dieses Spielers geöffnet, hat sie beim Schließen ihre eigene Kopie zurückgeschrieben. Schließen Sie die Spielerinfo und speichern Sie im Trainer noch einmal. Damit die Änderung den nächsten Neustart übersteht, speichern Sie im Spiel.</p>
+          </fieldset>
+
+          <fieldset class="groupbox">
+            <legend>Ein Spieler ist „abwesend“ und lässt sich nicht aufstellen</legend>
+            <p>Neben einer echten Abwesenheit zeigt das Spiel dieses Symbol auch bei einem abgelaufenen Vertrag. Sehen Sie auf der Registerkarte „Vertrag“ unter <strong>Vertrag bis</strong> nach und tragen Sie ein späteres Jahr ein. Für den ganzen Kader geht das auf der Registerkarte „Mannschaft“.</p>
           </fieldset>
 
           <fieldset class="groupbox">

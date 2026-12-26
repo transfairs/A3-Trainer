@@ -33,6 +33,13 @@ namespace A3_Trainer.Controller
         /// <summary>Year the game stores contract ends relative to.</summary>
         internal int BaseYear() => this.ReadUInt16(A3Addresses.BaseYear);
 
+        /// <summary>
+        /// The earliest year a running contract can end in. With an end in the base year or before, no years are left:
+        /// the game treats the player as without a contract, shows him as absent and keeps him out of the lineup
+        /// (FUN_0069675F, FUN_0069692B).
+        /// </summary>
+        internal int FirstContractEndYear() => this.BaseYear() + 1;
+
         /// <summary>The game's current date, or null if the calendar isn't set up (no game loaded).</summary>
         internal GameDate? Today()
         {

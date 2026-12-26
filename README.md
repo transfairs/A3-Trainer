@@ -305,6 +305,8 @@ with Ascaron or the developers of *Anstoss 3*.
   years in the club on the `Mannschaft` tab change what it is calculated from.
 - A **player info window open in the game** writes its own copy back when it is closed. Close the
   player's info window in the game before saving in the trainer.
+- **Contract end**: a new end can't be earlier than the end of the running season. The game shows a player whose
+  contract has run out as absent and keeps him out of the line-up.
 - Fitness: for goalkeepers the game shows a lower value than the stored one (display formula not
   decoded yet).
 - **Beard** is stored but not shown: version 1.40 passes the skin colour to the 3D match in its place
