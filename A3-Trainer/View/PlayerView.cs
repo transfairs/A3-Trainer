@@ -68,7 +68,7 @@ namespace A3_Trainer.View
         private readonly NumericUpDown matchBonus = Number(0, 65535);
         private readonly NumericUpDown goalBonus = Number(0, 65535);
         private readonly NumericUpDown releaseClause = Number(0, 65535);
-        private readonly NumericUpDown contractEnd = Number(1990, 2100);
+        private readonly NumericUpDown contractEnd = Number(1990, ushort.MaxValue);   // Save checks against the game's year
         private readonly ComboBox validity = DropDown(Tables.ContractValidity);
         private readonly CheckBox clubOption = new CheckBox { Text = "Option Verein auf Verlängerung" };
         private readonly CheckBox playerOption = new CheckBox { Text = "Option Spieler auf Verlängerung" };
@@ -781,7 +781,7 @@ namespace A3_Trainer.View
             values.Talent = this.teamTalent.SelectedIndex > 0 ? this.teamTalent.SelectedIndex - 1 : (int?)null;
             values.FormBase = Field(this.teamForm, 0, Tables.MaxFormBase, "Form");
             values.Age = Field(this.teamAge, 14, 50, "Alter");
-            values.ContractEndYear = Field(this.teamContractEnd, this.game.FirstContractEndYear(), 2100, "Vertrag bis");
+            values.ContractEndYear = Field(this.teamContractEnd, this.game.FirstContractEndYear(), this.game.LastContractEndYear(), "Vertrag bis");
             values.YearsAtClub = Field(this.teamYearsAtClub, 0, 20, "Im Verein seit");
             values.Condition = Field(this.teamCondition, 0, 100, "Kondition") * 100;
             values.Freshness = Field(this.teamFreshness, 0, 100, "Frische") * 100;
@@ -1134,6 +1134,12 @@ namespace A3_Trainer.View
                 if (contractEnd < first)
                 {
                     this.status.Text = $"Vertrag bis: frühestens {first}";
+                    return;
+                }
+                int last = this.game.LastContractEndYear();
+                if (contractEnd > last)
+                {
+                    this.status.Text = $"Vertrag bis: spätestens {last}";
                     return;
                 }
                 edited.ContractEndYear = contractEnd;

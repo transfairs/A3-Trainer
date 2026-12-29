@@ -214,5 +214,92 @@ namespace A3_Trainer.Tests
                 Assert.Equal("Fehler beim Speichern", Field<Label>(view, "status").Text);
             }
         });
+
+        private static readonly uint Assistant = A3Addresses.TrainerList + 7u * A3Addresses.TrainerSize;
+        private static readonly uint Goalkeeping = A3Addresses.GoalkeepingCoachList + 4u * A3Addresses.TrainerSize;
+
+        // München with assistant coach 7 ("Oliver Huhn") and goalkeeping coach 4 ("Huhn Oliver"), base year 2000.
+        private static FakeGameMemory WithAssistants(bool loaded = false)
+        {
+            FakeGameMemory m = WithStaff(loaded);
+            m.PutUInt16(A3Addresses.BaseYear, 2000);
+            m.Map(A3Addresses.GoalkeepingCoachList, A3Addresses.GoalkeepingCoachSlots * A3Addresses.TrainerSize);
+            m.Put(Assistant, 1, 0, 2, 0, 8, 3, 4, 0, 1, 2, 0xA0, 7, 2, 0, 0, 0, 0x50, 0xC3, 0, 0);
+            m.Put(Goalkeeping, 2, 0, 1, 0, 6, 0, 6, 0, 1, 2, 0xA0, 7, 1, 0, 0, 0, 0x10, 0x27, 0, 0);
+            m.PutUInt16(Munich + A3Addresses.ClubAssistantCoach, loaded ? 0 : 7);
+            m.PutUInt16(Munich + A3Addresses.ClubGoalkeepingCoach, loaded ? 0 : 4);
+            if (loaded)
+            {
+                m.PutUInt16(Copy + A3Addresses.ClubCopyAssistantCoach, 7);
+                m.PutUInt16(Copy + A3Addresses.ClubCopyGoalkeepingCoach, 4);
+            }
+            return m;
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ReadAssistantCoach_ReadsBothKinds_FromRecordOrLoadedCopy(bool loaded)
+        {
+            var game = new A3Game(WithAssistants(loaded));
+            AssistantCoach coach = game.ReadAssistantCoach(new ClubKey(14, 1), goalkeeping: false);
+            Assert.Equal(new object[] { 7, "Oliver", "Huhn", 8, 4, 2002, 50000 },
+                new object[] { coach.Number, coach.FirstName, coach.LastName, coach.Competence, coach.Reputation, coach.ContractEnd, coach.Salary });
+            coach = game.ReadAssistantCoach(new ClubKey(14, 1), goalkeeping: true);
+            Assert.Equal(new object[] { 4, "Huhn", 6, 2001, 10000 }, new object[] { coach.Number, coach.FirstName, coach.Competence, coach.ContractEnd, coach.Salary });
+        }
+
+        [Fact]
+        public void ReadAssistantCoach_IsNull_WithoutClubOrCoach()
+        {
+            FakeGameMemory m = WithAssistants();
+            Assert.Null(new A3Game(m).ReadAssistantCoach(new ClubKey(14, 50), false));
+            m.PutUInt16(Munich + A3Addresses.ClubAssistantCoach, 0);
+            m.PutUInt16(Munich + A3Addresses.ClubGoalkeepingCoach, A3Addresses.GoalkeepingCoachSlots);
+            Assert.Null(new A3Game(m).ReadAssistantCoach(new ClubKey(14, 1), false));
+            Assert.Null(new A3Game(m).ReadAssistantCoach(new ClubKey(14, 1), true));
+
+            FakeGameMemory unreadable = WithStaff();   // without the goalkeeping coaches' list
+            unreadable.PutUInt16(Munich + A3Addresses.ClubGoalkeepingCoach, 4);
+            Assert.Null(new A3Game(unreadable).ReadAssistantCoach(new ClubKey(14, 1), true));
+        }
+
+        [Fact]
+        public void StaffView_EditsTheAssistantCoaches() => StaThread.Run(() =>
+        {
+            FakeGameMemory m = WithAssistants();
+            using (var view = new StaffView(Attached(), new A3Game(m)) { Club = new ClubKey(14, 1) })
+            {
+                view.RefreshValues();
+                object assistant = Field<object>(view, "assistant"), goalkeeping = Field<object>(view, "goalkeeping");
+                Assert.Equal("Oliver", Field<TextBox>(assistant, "firstName").Text);
+                Assert.Equal("Schleifer", Field<ComboBox>(assistant, "reputation").Text);
+                Assert.Equal(2005, Field<NumericUpDown>(assistant, "contractEnd").Maximum);
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Empty(m.Writes);   // nothing changed
+
+                Field<TextBox>(assistant, "firstName").Text = "Huhn";
+                Field<TextBox>(assistant, "lastName").Text = " ";   // stays
+                Field<NumericUpDown>(assistant, "competence").Value = 15;
+                Field<ComboBox>(assistant, "reputation").SelectedIndex = 2;
+                Field<NumericUpDown>(assistant, "salary").Value = 370000;
+                Field<NumericUpDown>(assistant, "contractEnd").Value = 2004;
+                Field<TextBox>(goalkeeping, "lastName").Text = "Huhn";
+                Field<NumericUpDown>(goalkeeping, "competence").Value = 9;
+                TestHelpers.Click(Field<Button>(view, "save"));
+
+                Assert.Equal("Gespeichert", Field<Label>(view, "status").Text);
+                Assert.Equal(new byte[] { 2, 0, 2, 0, 15, 3, 2, 0, 1, 2, 0xA0, 7, 4, 0, 0, 0 }, m.Read(Assistant, 16));
+                Assert.Equal(370000u, m.ReadUInt32(Assistant + A3Addresses.CoachSalary));
+                Assert.Equal(new byte[] { 2, 0, 2, 0, 9, 0, 6 }, m.Read(Goalkeeping, 7));
+
+                m.PutUInt16(Munich + A3Addresses.ClubAssistantCoach, 0);
+                view.RefreshValues();
+                Assert.False(Field<TextBox>(assistant, "firstName").Enabled);
+                Assert.Equal("", Field<TextBox>(assistant, "firstName").Text);
+                TestHelpers.Click(Field<Button>(view, "save"));   // only the goalkeeping coach is left
+                Assert.Equal("Gespeichert", Field<Label>(view, "status").Text);
+            }
+        });
     }
 }

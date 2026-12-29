@@ -95,10 +95,14 @@
     <Compile Include="Controller\JobOffer.cs" />
     <Compile Include="Controller\ManagerMove.cs" />
     <Compile Include="Controller\LeagueWishes.cs" />
+    <Compile Include="Controller\CupWishes.cs" />
+    <Compile Include="Controller\A3Game.Cups.cs" />
     <Compile Include="Controller\YouthTalent.cs" />
+    <Compile Include="Controller\FavouriteStrength.cs" />
     <Compile Include="Controller\A3Game.Leagues.cs" />
     <Compile Include="Controller\A3Game.TvMoney.cs" />
     <Compile Include="Controller\A3Game.Staff.cs" />
+    <Compile Include="Controller\A3Game.Buildings.cs" />
     <Compile Include="MainWindow.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -110,6 +114,9 @@
     <Compile Include="Model\CountryRanking.cs" />
     <Compile Include="Model\TvLeague.cs" />
     <Compile Include="Model\ClubStaff.cs" />
+    <Compile Include="Model\Building.cs" />
+    <Compile Include="Model\CupFinal.cs" />
+    <Compile Include="Model\AssistantCoach.cs" />
     <Compile Include="Model\ClubFinances.cs" />
     <Compile Include="Model\ClubIdentity.cs" />
     <Compile Include="Model\ClubJerseys.cs" />
@@ -134,6 +141,15 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="View\YouthTalentView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\FavouriteView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\BuildingView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\GroundsView.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="View\StaffView.cs">
@@ -175,6 +191,9 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="View\PersonView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\CupView.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="View\LeagueView.cs">

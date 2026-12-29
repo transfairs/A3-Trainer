@@ -31,7 +31,7 @@ namespace A3_Trainer.Tests
             var window = new MainWindow();
             var game = new A3Game(m);
             TestHelpers.Set(window, "game", game);
-            foreach (string view in new[] { "playerView", "clubView", "identityView", "stadiumView", "boardView", "financesView", "investmentsView", "managerView", "personView", "careerView", "stocksView", "jobView", "leagueView", "rankingView", "tvMoneyView", "youthTalentView" })
+            foreach (string view in new[] { "playerView", "clubView", "identityView", "stadiumView", "boardView", "financesView", "investmentsView", "managerView", "personView", "careerView", "stocksView", "jobView", "leagueView", "cupView", "rankingView", "tvMoneyView", "buildingView", "staffView", "groundsView", "youthTalentView" })
                 TestHelpers.Set(TestHelpers.Get<object>(window, view), "game", game);
             if (attached)
                 TestHelpers.Get<ProcessMemory>(window, "memory").mProc.Process = Process.GetCurrentProcess();
@@ -365,6 +365,74 @@ namespace A3_Trainer.Tests
         });
 
         [Fact]
+        public void WithoutAClub_OwnClubPagesSaySo_AndAllOthersWork() => StaThread.Run(() =>
+        {
+            FakeGameMemory m = A3GameTests.WithoutClub();
+            A3GameTests.PutPlayer(m, 1255, 14, 10, 1, 10);
+            m.PutUInt32(A3Addresses.ManagerPrivateMoney, 5000);
+            using (MainWindow window = Window(m))
+            {
+                window.OnGameAttached();
+                Label none = TestHelpers.Get<Label>(window, "withoutClub");
+                Assert.Same(none, Shown(window));
+                foreach (var (menu, item) in new[] { ("Verein", "Eigener Verein"), ("Spieler", "Eigener Kader"), ("Spieler", "Nächster Gegner"), ("Spieler", "Amateure") })
+                {
+                    TestHelpers.Click(MenuItem(window, menu, item));
+                    Assert.Same(none, Shown(window));
+                }
+
+                TestHelpers.Click(MenuItem(window, "Verein", "Anderer Verein"));
+                Assert.StartsWith("A3-Trainer :: Verein: ", window.Text);
+                TestHelpers.Click(MenuItem(window, "Spieler", "Anderer Verein"));
+                Assert.IsType<PlayerView>(Shown(window));
+                foreach (string item in new[] { "Saisonende", "5-Jahres-Wertung", "Fernsehgeld" })
+                {
+                    TestHelpers.Click(MenuItem(window, "Verein", item));
+                    Assert.IsNotType<Label>(Shown(window));
+                }
+                TestHelpers.Click(MenuItem(window, "Spielmechaniken", "Jugendtalente"));
+                Assert.IsType<YouthTalentView>(Shown(window));
+
+                TestHelpers.Click(MenuItem(window, "Spielmechaniken", "Favoriten und Außenseiter"));
+                Assert.IsType<FavouriteView>(Shown(window));
+
+                // The manager himself can be edited, his contract and the board's trust can't.
+                TestHelpers.Click(MenuItem(window, "Trainer", "Manager"));
+                Assert.Equal("A3-Trainer :: Manager (Spieler 1)", window.Text);
+                ManagerView manager = TestHelpers.Get<ManagerView>(window, "managerView");
+                Assert.Equal("Der Manager hat zurzeit keinen Verein", TestHelpers.Get<Label>(manager, "status").Text);
+                Assert.False(TestHelpers.Get<GroupBox>(manager, "contract").Enabled);
+                Assert.False(TestHelpers.Get<NumericUpDown>(manager, "boardTrust").Enabled);
+                Assert.Equal(5000, TestHelpers.Get<NumericUpDown>(manager, "privateMoney").Value);
+                TestHelpers.Get<NumericUpDown>(manager, "privateMoney").Value = 6000;
+                TestHelpers.Click(TestHelpers.Get<Button>(manager, "save"));
+                Assert.Equal(6000, new A3Game(m).ReadClubInfo(1).ManagerPrivateMoney);
+                Assert.Equal("keiner", TestHelpers.Get<Control>(TestHelpers.Get<JobView>(window, "jobView"), "currentClub").Text);
+
+                // A new job brings everything back.
+                m.PutUInt16(A3Addresses.ManagerClubCountry, 14);
+                m.PutUInt16(A3Addresses.ManagerClubNumber, 1);
+                window.OnGameAttached();
+                Assert.True(TestHelpers.Get<GroupBox>(manager, "contract").Enabled);
+                TestHelpers.Click(MenuItem(window, "Spieler", "Eigener Kader"));
+                Assert.Equal("A3-Trainer :: Eigener Kader: 1.FV München", window.Text);
+            }
+        });
+
+        [Fact]
+        public void HotSeat_ListsAManagerWithoutAClub() => StaThread.Run(() =>
+        {
+            FakeGameMemory m = A3GameEdgeTests.HotSeat();
+            m.PutUInt16(A3Addresses.ManagerClubCountry, 0);
+            using (MainWindow window = Window(m))
+            {
+                TestHelpers.Invoke(window, "ListManagers");
+                var trainer = window.MainMenuStrip.Items.Cast<ToolStripMenuItem>().Single(i => i.Text == "Trainer");
+                Assert.EndsWith("(ohne Verein)", trainer.DropDownItems[2].Text);
+            }
+        });
+
+        [Fact]
         public void OnlineHelp_OpensTheHelpPage_OrSaysWhereItIs() => StaThread.Run(() =>
         {
             using (MainWindow window = Window(A3GameTests.Career()))
@@ -501,6 +569,10 @@ namespace A3_Trainer.Tests
                 Assert.IsType<LeagueView>(Shown(window));
                 Assert.Equal("A3-Trainer :: Saisonende: Aufsteiger und Abschlusstabellen", window.Text);
 
+                TestHelpers.Click(MenuItem(window, "Verein", "Pokale"));
+                Assert.IsType<CupView>(Shown(window));
+                Assert.Equal("A3-Trainer :: Pokale: Endspiele und Pokalsieger", window.Text);
+
                 TestHelpers.Click(MenuItem(window, "Verein", "5-Jahres-Wertung"));
                 Assert.IsType<RankingView>(Shown(window));
                 Assert.Equal("A3-Trainer :: 5-Jahres-Wertung der Europapokale", window.Text);
@@ -508,6 +580,10 @@ namespace A3_Trainer.Tests
                 TestHelpers.Click(MenuItem(window, "Verein", "Fernsehgeld"));
                 Assert.IsType<TvMoneyView>(Shown(window));
                 Assert.Equal("A3-Trainer :: Fernsehgeld der Ligen", window.Text);
+
+                TestHelpers.Click(MenuItem(window, "Verein", "Baupreise"));
+                Assert.IsType<BuildingView>(Shown(window));
+                Assert.Equal("A3-Trainer :: Baupreise", window.Text);
 
                 TestHelpers.Click(MenuItem(window, "Spielmechaniken", "Jugendtalente"));
                 Assert.IsType<YouthTalentView>(Shown(window));

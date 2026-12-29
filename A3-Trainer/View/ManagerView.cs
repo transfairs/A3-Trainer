@@ -35,6 +35,8 @@ namespace A3_Trainer.View
         private readonly Button reload = new Button { Text = "Neu laden" };
         private readonly Label status = new Label();
 
+        private readonly GroupBox contract = new GroupBox { Text = "Vertrag", Bounds = new Rectangle(8, 218, 598, 128) };
+
         private ClubInfo shown;
 
         /// <summary>Creates the manager page, reading through <paramref name="game"/>.</summary>
@@ -83,15 +85,14 @@ namespace A3_Trainer.View
             this.Controls.Add(manager);
 
             // Contract in two columns, as on the career score's contract page.
-            var contract = new GroupBox { Text = "Vertrag", Bounds = new Rectangle(8, 218, 598, 128) };
             int row = 0;
             void ContractRow(int column, string caption, Control input)
             {
                 int x = column == 0 ? 12 : 308;
                 int top = 20 + (row % 4) * 26;
-                contract.Controls.Add(new Label { Text = caption, Bounds = new Rectangle(x, top + 3, 130, 18) });
+                this.contract.Controls.Add(new Label { Text = caption, Bounds = new Rectangle(x, top + 3, 130, 18) });
                 input.SetBounds(x + 135, top, 150, 21);
-                contract.Controls.Add(input);
+                this.contract.Controls.Add(input);
                 row++;
             }
             ContractRow(0, "Festgehalt (DM/Jahr)", this.managerSalary);
@@ -102,8 +103,8 @@ namespace A3_Trainer.View
             ContractRow(1, "Laufzeit (Jahre)", this.contractYears);
             this.exitClause.SetBounds(308, 20 + 2 * 26, 280, 21);
             this.clubOption.SetBounds(308, 20 + 3 * 26, 280, 21);
-            contract.Controls.AddRange(new Control[] { this.exitClause, this.clubOption });
-            this.Controls.Add(contract);
+            this.contract.Controls.AddRange(new Control[] { this.exitClause, this.clubOption });
+            this.Controls.Add(this.contract);
 
             this.save.SetBounds(8, 356, 110, 25);
             this.save.Click += (s, e) => this.Save();
@@ -126,6 +127,10 @@ namespace A3_Trainer.View
                 return;
             }
 
+            // Contract and board trust belong to a job.
+            bool employed = this.shown.Key.Country != 0;
+            this.contract.Enabled = this.boardTrust.Enabled = employed;
+
             this.firstName.Text = this.shown.ManagerFirstName;
             this.lastName.Text = this.shown.ManagerLastName;
             this.managerSalary.Value = this.shown.ManagerSalary;
@@ -144,8 +149,8 @@ namespace A3_Trainer.View
             this.mediaLevel.Text = Tables.Popularity(this.shown.MediaPopularity);
             this.publicLevel.Text = Tables.Popularity(this.shown.PublicPopularity);
             this.fansLevel.Text = Tables.Popularity(this.shown.ShownFanPopularity);
-            this.boardLevel.Text = Tables.BoardTrust(this.shown.BoardTrust, this.shown.Name);
-            this.status.Text = "";
+            this.boardLevel.Text = employed ? Tables.BoardTrust(this.shown.BoardTrust, this.shown.Name) : "";
+            this.status.Text = employed ? "" : "Der Manager hat zurzeit keinen Verein";
         }
 
         private void Save()

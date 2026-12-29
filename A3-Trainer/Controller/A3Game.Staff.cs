@@ -1,4 +1,5 @@
 using A3_Trainer.Model;
+using System;
 
 namespace A3_Trainer.Controller
 {
@@ -49,6 +50,59 @@ namespace A3_Trainer.Controller
             this.WriteClubField(original.Key, A3Addresses.ClubDismissManager, A3Addresses.ClubCopyDismissManager, original.DismissManager, manager);
             this.WriteClubField(original.Key, A3Addresses.ClubDismissTrainer, A3Addresses.ClubCopyDismissTrainer, original.DismissTrainer, trainer);
         }
+
+        /// <summary>The years a coach's contract can still run, as in the contracts the game itself offers.</summary>
+        internal const int CoachContractYears = 5;
+
+        /// <summary>The club's assistant coach or goalkeeping coach, or null if it has none.</summary>
+        internal AssistantCoach ReadAssistantCoach(ClubKey key, bool goalkeeping)
+        {
+            uint? record = this.ClubAddress(key);
+            if (!record.HasValue)
+                return null;
+            uint copy = this.ClubCopy(key);
+            int number = copy != 0
+                ? this.ReadUInt16(copy + (uint)(goalkeeping ? A3Addresses.ClubCopyGoalkeepingCoach : A3Addresses.ClubCopyAssistantCoach))
+                : this.ReadUInt16(record.Value + (uint)(goalkeeping ? A3Addresses.ClubGoalkeepingCoach : A3Addresses.ClubAssistantCoach));
+            if (number == 0 || number >= (goalkeeping ? A3Addresses.GoalkeepingCoachSlots : A3Addresses.TrainerSlots))
+                return null;
+            uint entry = CoachEntry(goalkeeping, number);
+            if (this.memory.Read(entry, A3Addresses.TrainerSize) == null)
+                return null;
+            return new AssistantCoach
+            {
+                Goalkeeping = goalkeeping,
+                Number = number,
+                FirstName = this.ReadName(this.ReadUInt16(entry)),
+                LastName = this.ReadName(this.ReadUInt16(entry + 2)),
+                Competence = this.ReadByte(entry + A3Addresses.CoachCompetence),
+                Reputation = this.ReadByte(entry + A3Addresses.CoachReputation),
+                ContractEnd = this.BaseYear() + this.ReadByte(entry + A3Addresses.CoachContractYears),
+                Salary = (int)this.ReadUInt32(entry + A3Addresses.CoachSalary),
+            };
+        }
+
+        /// <summary>Writes what changed between the two states of a coach; an empty name keeps the old one.</summary>
+        internal void SaveAssistantCoach(AssistantCoach original, AssistantCoach edited)
+        {
+            uint entry = CoachEntry(original.Goalkeeping, original.Number);
+            string first = edited.FirstName.Trim(), last = edited.LastName.Trim();
+            if (first.Length > 0 && first != original.FirstName)
+                this.WriteNameIndex(entry, this.NameIndex(first));
+            if (last.Length > 0 && last != original.LastName)
+                this.WriteNameIndex(entry + 2, this.NameIndex(last));
+            if (edited.Competence != original.Competence)
+                this.memory.Write(entry + A3Addresses.CoachCompetence, new[] { (byte)edited.Competence });
+            if (edited.Reputation != original.Reputation)
+                this.memory.Write(entry + A3Addresses.CoachReputation, new[] { (byte)edited.Reputation });
+            if (edited.ContractEnd != original.ContractEnd)
+                this.memory.Write(entry + A3Addresses.CoachContractYears, new[] { (byte)(edited.ContractEnd - this.BaseYear()) });
+            if (edited.Salary != original.Salary)
+                this.memory.Write(entry + A3Addresses.CoachSalary, BitConverter.GetBytes(edited.Salary));
+        }
+
+        private static uint CoachEntry(bool goalkeeping, int number) =>
+            (goalkeeping ? A3Addresses.GoalkeepingCoachList : A3Addresses.TrainerList) + (uint)(number * A3Addresses.TrainerSize);
 
         // A human manager's name, or a computer coach's from the trainer list.
         private string StaffName(int human, int coach)

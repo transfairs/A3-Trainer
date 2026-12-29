@@ -104,7 +104,11 @@ goals conceded).
 game's team comparison; the will to win is set on top of the base the game works out from the squad.
 **Coaching staff** (tab `Trainerstab`): the club's manager and trainer; `Entlassen` makes the board dismiss a
 computer manager or trainer at the next change of week, as if most shareholders had voted for it, with or without
-shares (the club hires a successor the day after). Human managers stay in office.
+shares (the club hires a successor the day after). Human managers stay in office. The assistant coach and the
+goalkeeping coach can be edited: name, competence, salary, contract end and, for the assistant coach, the reputation.
+**Club grounds** (tab `Gelände`): the buildings with the weeks left until they are finished; a building site can be
+finished at the next change of week, with the game's own message. For clubs without a map of their grounds the
+boarding school can be switched on and off.
 **Club identity** (`Verein → Eigener Verein`, tab `Identität`): fan name, number and kind of fans, the maximum
 fan crowd, hooligans, board, financial power, region (north/south), media city, fan friendship (kept mutual) and arch
 rival among the clubs of the same country.
@@ -116,6 +120,9 @@ rise first in the main and side countries (the game draws the rest; in Germany u
 a German career's first season, when the Regionalligen are merged; in Spain as main country three clubs rise into the
 second league; England, France and Italy as main country use their own rules and are left out), and the final order of the eight-club tables of the other countries, which
 decides their champion and European places.
+**Cups** (`Verein → Pokale`), for the running season: the two clubs in the final of the EU-Meisterpokal, the
+EU-Vereinspokal and the cup of every country whose leagues are played, whether or not they got that far (the final
+itself is played as usual), and the cup winners of the other countries, which the game draws at the season end.
 **Five-year ranking** (`Verein → 5-Jahres-Wertung`): the European cups' country ranking as on the game's statistics
 page; the points of the five finished seasons and of the running one per country. A change moves the country's total
 by the same amount, and saving re-sorts the ranking like the game does at the season end.
@@ -124,6 +131,8 @@ by the same amount, and saving re-sorts the ranking like the game does at the se
 table (Germany, England, France, Italy, Spain and six one-league countries). A new amount applies from the next season;
 optionally the clubs of the played leagues get it in the running season too, and their bank balance changes by the
 difference.
+**Building prices** (`Verein → Baupreise`): price and construction time of every building for the club grounds, one by
+one or all prices by a percentage, for all clubs.
 **Manager**: name, private wealth, board trust, popularity with the media, the public and the fans;
 contract: salary, bonuses per point, cup round and title/promotion, the bonus for reaching the season goal, years left, the
 exit clause on offers and the club's option to extend (written to the manager object and the data the game writes it back to).
@@ -160,10 +169,13 @@ keyboard or numpad; the trainer has to be running).
 of its strength ("overconfidence", more likely the lower its will to win). The trainer makes that two thirds or one
 third as likely, or switches it off, by changing the factor in the game's formula (FUN_006F6FC7, four `imul` immediates);
 it applies to all teams and to computed and 3D matches.
+`Favoriten und Außenseiter`: up to three own rules replace the overconfidence. Each names a lead in total strength, how
+often it applies, and the percentage of their strength (10 to 300) the favourite and the opponent play with.
 `Jugendtalente`: the game rolls a new youth player's talent when he joins a club (e.g. after a youth day), with better
 chances the higher the club's youth budget (at 500,000 DM: 7 % riesig, 13 % groß, 47 % mittel, 20 % klein, 13 % keins).
-The page sets an own distribution in percent for the new youth players of all clubs, shows the game's chances for the
-own club's youth budget next to it, and switches back to the game's chances.
+The page sets own distributions in percent for the new and newly discovered youth players of all clubs, for three levels
+of the youth budget, each with and without a boarding school (which makes no difference in the game), shows the game's
+chances for the own club's youth budget below, and switches back to the game's chances.
 
 **Navigation**: the arrows at the left of the menu (or Alt+← / Alt+→) go back and forward through the pages shown.
 
@@ -172,7 +184,8 @@ own club's youth budget next to it, and switches back to the game's chances.
 
 **Cheat Engine table** `A3-Trainer.ct` (included in every release), with fixed entries for the manager, the own club's
 wealth at the start of the season, points deduction and licence, mood, opponents' respect and coach dismissals, the
-base year, the dismissals option, the interest rates, the investment partners' indices and the leagues' TV money. The script „Kader (eigener Verein und nächster
+base year, the dismissals option, the interest rates, the investment partners' indices, the leagues' TV money and the
+prices and construction times of the buildings. The script „Kader (eigener Verein und nächster
 Gegner)“ reads both squads when activated and creates the trainer's fields for every player
 (positions, talent, foot, nationalities and skin colour as drop-downs, skills "+"/"−", traits and
 character as single bits). For loaded players the entries point to the working copy the game
@@ -305,7 +318,7 @@ with Ascaron or the developers of *Anstoss 3*.
   years in the club on the `Mannschaft` tab change what it is calculated from.
 - A **player info window open in the game** writes its own copy back when it is closed. Close the
   player's info window in the game before saving in the trainer.
-- **Contract end**: a new end can't be earlier than the end of the running season. The game shows a player whose
+- **Contract end**: a new end can't be earlier than the end of the running season or more than 100 years ahead. The game shows a player whose
   contract has run out as absent and keeps him out of the line-up.
 - Fitness: for goalkeepers the game shows a lower value than the stored one (display formula not
   decoded yet).

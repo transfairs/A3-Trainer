@@ -40,6 +40,12 @@ namespace A3_Trainer.Controller
         /// </summary>
         internal int FirstContractEndYear() => this.BaseYear() + 1;
 
+        /// <summary>
+        /// The latest year the trainer lets a contract end in. The working copy keeps the end as a signed byte relative to
+        /// the base year, so more than 127 years ahead would wrap into the past; 100 leaves room for extensions.
+        /// </summary>
+        internal int LastContractEndYear() => this.BaseYear() + 100;
+
         /// <summary>The game's current date, or null if the calendar isn't set up (no game loaded).</summary>
         internal GameDate? Today()
         {
@@ -116,6 +122,13 @@ namespace A3_Trainer.Controller
             // Country 0 means no club; it would name the first German club through the index table.
             return key.Country > 0 && this.ClubAddress(key).HasValue ? key : (ClubKey?)null;
         }
+
+        /// <summary>
+        /// Whether a career is loaded in which human manager <paramref name="manager"/> works for no club, as after a
+        /// dismissal or resignation. In the menus before a career there are no managers and no date.
+        /// </summary>
+        internal bool IsWithoutClub(int manager) =>
+            this.Managers().Contains(manager) && this.ManagerClub(manager).Country == 0 && this.Today().HasValue;
 
         /// <summary>Address of a club's CDatenMannschaft, or null if the key doesn't name one (a national team neither).</summary>
         internal uint? ClubAddress(ClubKey key)
@@ -446,13 +459,13 @@ namespace A3_Trainer.Controller
         /// <summary>Club and data of the manager whose turn it is, or null if no career is loaded.</summary>
         internal ClubInfo ReadClubInfo() => this.ReadClubInfo(this.ActiveManager());
 
-        /// <summary>Club and data of human manager <paramref name="manager"/> (1-4), or null if he has no club.</summary>
+        /// <summary>Club and data of human manager <paramref name="manager"/> (1-4), the club left empty (country 0) while he has none; null if no career is loaded.</summary>
         internal ClubInfo ReadClubInfo(int manager)
         {
             ClubKey? own = this.OwnClub(manager);
-            if (!own.HasValue)
+            if (!own.HasValue && !this.IsWithoutClub(manager))
                 return null;
-            ClubInfo info = this.ReadClub(own.Value);
+            ClubInfo info = own.HasValue ? this.ReadClub(own.Value) : new ClubInfo();
             byte[] trust = this.memory.Read(this.ManagerField(manager, A3Addresses.ManagerBoardTrust), 6) ?? new byte[6];
             uint contract = this.ManagerField(manager, A3Addresses.ManagerSalary);
 

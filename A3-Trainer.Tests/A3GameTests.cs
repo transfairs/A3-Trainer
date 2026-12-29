@@ -126,6 +126,31 @@ namespace A3_Trainer.Tests
             Assert.Null(new A3Game(m).OwnClub());
         }
 
+        /// <summary>A career whose manager was dismissed: no club (country 0).</summary>
+        internal static FakeGameMemory WithoutClub()
+        {
+            FakeGameMemory m = Career();
+            m.PutUInt16(A3Addresses.ManagerClubCountry, 0);
+            m.PutUInt16(A3Addresses.ManagerClubNumber, 0);
+            return m;
+        }
+
+        [Fact]
+        public void IsWithoutClub_NeedsALoadedCareerAndAManagerWithoutAJob()
+        {
+            FakeGameMemory m = WithoutClub();
+            Assert.Null(new A3Game(m).OwnClub());
+            Assert.True(new A3Game(m).IsWithoutClub(1));
+            Assert.False(new A3Game(m).IsWithoutClub(2));       // no such manager
+            Assert.False(new A3Game(Career()).IsWithoutClub(1)); // has a club
+
+            m.PutUInt16(A3Addresses.ManagerCount, 0);            // the menus: no managers ...
+            Assert.False(new A3Game(m).IsWithoutClub(1));
+            m.PutUInt16(A3Addresses.ManagerCount, 1);
+            m.Put(A3Addresses.Calendar + 184 * 4, 0, 0, 0, 0);   // ... and no date
+            Assert.False(new A3Game(m).IsWithoutClub(1));
+        }
+
         [Fact]
         public void ClubAddress_AddsTheCountrysFirstClubNumber()
         {

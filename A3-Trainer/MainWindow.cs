@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace A3_Trainer
@@ -27,6 +28,7 @@ namespace A3_Trainer
         private readonly BoardView boardView;
         private readonly SpiritView spiritView;
         private readonly StaffView staffView;
+        private readonly GroundsView groundsView;
         private readonly FinancesView financesView;
         private readonly InvestmentsView investmentsView;
         private readonly PagesView clubPages;
@@ -36,9 +38,12 @@ namespace A3_Trainer
         private readonly CareerView careerView;
         private readonly JobView jobView;
         private readonly LeagueView leagueView;
+        private readonly CupView cupView;
         private readonly RankingView rankingView;
         private readonly TvMoneyView tvMoneyView;
+        private readonly BuildingView buildingView;
         private readonly YouthTalentView youthTalentView;
+        private readonly FavouriteView favouriteView;
         private readonly PagesView managerPages;
         private readonly HelpView helpView = new HelpView();
         private readonly InterviewEffects interviewEffects;
@@ -55,8 +60,9 @@ namespace A3_Trainer
         private int overconfidenceFactor = Overconfidence.Normal;
         private readonly Timer speedKeysTimer = new Timer { Interval = 50 };
         private readonly Label waiting;
+        private readonly Label withoutClub;
 
-        private enum Page { Squad, Opponent, Amateurs, Other, Club, OtherClub, Manager, SeasonEnd, Ranking, TvMoney, YouthTalent }
+        private enum Page { Squad, Opponent, Amateurs, Other, Club, OtherClub, Manager, SeasonEnd, Cups, Ranking, TvMoney, Buildings, YouthTalent, Favourites }
         private Page page = Page.Squad;
         // The club choice above the tabs of the club page.
         private readonly ComboBox clubCountryBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -90,8 +96,10 @@ namespace A3_Trainer
             club.DropDownItems.Add("Eigener Verein", null, (s, e) => this.Go(Page.Club));
             club.DropDownItems.Add("Anderer Verein", null, (s, e) => this.Go(Page.OtherClub));
             club.DropDownItems.Add("Saisonende", null, (s, e) => this.Go(Page.SeasonEnd));
+            club.DropDownItems.Add("Pokale", null, (s, e) => this.Go(Page.Cups));
             club.DropDownItems.Add("5-Jahres-Wertung", null, (s, e) => this.Go(Page.Ranking));
             club.DropDownItems.Add("Fernsehgeld", null, (s, e) => this.Go(Page.TvMoney));
+            club.DropDownItems.Add("Baupreise", null, (s, e) => this.Go(Page.Buildings));
             this.managerMenu.DropDownItems.Add("Manager", null, (s, e) => this.Go(Page.Manager));
             this.managerMenu.DropDownOpening += (s, e) => this.ListManagers();
             var mechanics = new ToolStripMenuItem("Spielmechaniken");
@@ -110,6 +118,7 @@ namespace A3_Trainer
             }
             this.CheckOverconfidence();
             mechanics.DropDownItems.Add(this.overconfidenceMenu);
+            mechanics.DropDownItems.Add("Favoriten und Außenseiter", null, (s, e) => this.Go(Page.Favourites));
             mechanics.DropDownItems.Add("Jugendtalente", null, (s, e) => this.Go(Page.YouthTalent));
             var help = new ToolStripMenuItem("?");
             help.DropDownItems.Add("Hilfe", null, (s, e) => this.ShowHelp());
@@ -146,11 +155,12 @@ namespace A3_Trainer
             this.boardView = new BoardView(this.memory, this.game);
             this.spiritView = new SpiritView(this.memory, this.game);
             this.staffView = new StaffView(this.memory, this.game);
+            this.groundsView = new GroundsView(this.memory, this.game);
             this.financesView = new FinancesView(this.memory, this.game);
             this.investmentsView = new InvestmentsView(this.memory, this.game);
             this.clubPicker = new ClubPicker(this.clubCountryBox, this.clubClubBox);
             this.clubPicker.Picked += this.OnClubPagePicked;
-            this.clubPages = new PagesView().Add("Verein", this.clubView).Add("Identität", this.identityView).Add("Trikots", this.jerseyView).Add("Stadion", this.stadiumView).Add("Finanzen", this.financesView).Add("Anlagen", this.investmentsView).Add("Präsidium", this.boardView).Add("Teamgeist", this.spiritView).Add("Trainerstab", this.staffView)
+            this.clubPages = new PagesView().Add("Verein", this.clubView).Add("Identität", this.identityView).Add("Trikots", this.jerseyView).Add("Stadion", this.stadiumView).Add("Finanzen", this.financesView).Add("Anlagen", this.investmentsView).Add("Präsidium", this.boardView).Add("Teamgeist", this.spiritView).Add("Trainerstab", this.staffView).Add("Gelände", this.groundsView)
                 .AddClubChoice(this.clubPicker);
             this.managerView = new ManagerView(this.memory, this.game);
             this.personView = new PersonView(this.memory, this.game);
@@ -158,13 +168,25 @@ namespace A3_Trainer
             this.careerView = new CareerView(this.memory, this.game);
             this.jobView = new JobView(this.memory, this.game) { Moves = new ManagerMove(live, live), Offers = new JobOffer(live, live) };
             this.leagueView = new LeagueView(this.memory, this.game) { Wishes = new LeagueWishes(live, live) };
+            this.cupView = new CupView(this.memory, this.game) { Wishes = new CupWishes(live, live) };
             this.rankingView = new RankingView(this.memory, this.game);
             this.tvMoneyView = new TvMoneyView(this.memory, this.game);
+            this.buildingView = new BuildingView(this.memory, this.game);
             this.youthTalentView = new YouthTalentView(this.memory, this.game) { Talents = new YouthTalent(live, live) };
+            this.favouriteView = new FavouriteView(this.memory) { Strengths = new FavouriteStrength(live, live) };
             this.managerPages = new PagesView().Add("Manager", this.managerView).Add("Person", this.personView).Add("Karriere", this.careerView).Add("Aktien", this.stocksView).Add("Wechsel", this.jobView);
             this.waiting = new Label
             {
                 Text = "Warte auf Anstoss 3 …\n\nBitte das Spiel starten und einen Spielstand laden.\nUnterstützt wird Version 1.40.",
+                TextAlign = ContentAlignment.MiddleCenter,
+                Dock = DockStyle.Fill,
+                BackColor = A3Theme.Panel,
+                ForeColor = A3Theme.Text,
+            };
+
+            this.withoutClub = new Label
+            {
+                Text = "Der Manager hat zurzeit keinen Verein.\n\nAndere Vereine und ihre Spieler stehen in den Menüs „Verein“ und „Spieler“ unter „Anderer Verein“.\nEinen neuen Verein gibt es im Menü „Trainer“ unter „Manager“, Reiter „Wechsel“.",
                 TextAlign = ContentAlignment.MiddleCenter,
                 Dock = DockStyle.Fill,
                 BackColor = A3Theme.Panel,
@@ -183,7 +205,9 @@ namespace A3_Trainer
             this.ApplySpeed();
             this.ApplyOverconfidence();
             this.tvMoneyView.Reapply();
+            this.buildingView.Reapply();
             this.youthTalentView.Reapply();
+            this.favouriteView.Reapply();
             this.Show(this.page);
             this.RecordNavigation(this.HistoryKey(this.page), this.Restorer(this.page));
         }
@@ -211,6 +235,9 @@ namespace A3_Trainer
 
         private static bool IsOther(Page target) => target == Page.Other || target == Page.OtherClub;
 
+        private static bool NeedsOwnClub(Page target) =>
+            target == Page.Squad || target == Page.Opponent || target == Page.Amateurs || target == Page.Club;
+
         private Action Restorer(Page target)
         {
             int shownManager = this.manager;
@@ -227,11 +254,23 @@ namespace A3_Trainer
         private void Show(Page target)
         {
             this.page = target;
-            ClubKey? own = this.memory.mProc.Process != null ? this.game.OwnClub(this.manager) : null;
-            if (!own.HasValue)
+            bool running = this.memory.mProc.Process != null;
+            ClubKey? own = running ? this.game.OwnClub(this.manager) : null;
+            if (!own.HasValue && !(running && this.game.IsWithoutClub(this.manager)))
             {
                 this.ShowWaiting();
                 return;
+            }
+            if (!own.HasValue)
+            {
+                // Without a job the pages about the own club have nothing to show; the club choice starts with any club.
+                if (NeedsOwnClub(target))
+                {
+                    this.playerView.StopFreezing();
+                    this.ShowPlaceholder(this.withoutClub);
+                    return;
+                }
+                own = this.game.ReadClubs().FirstOrDefault();
             }
 
             switch (target)
@@ -262,6 +301,10 @@ namespace A3_Trainer
                     this.ShowScreen(this.leagueView, "Saisonende: Aufsteiger und Abschlusstabellen");
                     this.leagueView.RefreshValues();
                     break;
+                case Page.Cups:
+                    this.ShowScreen(this.cupView, "Pokale: Endspiele und Pokalsieger");
+                    this.cupView.RefreshValues();
+                    break;
                 case Page.Ranking:
                     this.ShowScreen(this.rankingView, "5-Jahres-Wertung der Europapokale");
                     this.rankingView.RefreshValues();
@@ -269,6 +312,14 @@ namespace A3_Trainer
                 case Page.TvMoney:
                     this.ShowScreen(this.tvMoneyView, "Fernsehgeld der Ligen");
                     this.tvMoneyView.RefreshValues();
+                    break;
+                case Page.Buildings:
+                    this.ShowScreen(this.buildingView, "Baupreise");
+                    this.buildingView.RefreshValues();
+                    break;
+                case Page.Favourites:
+                    this.ShowScreen(this.favouriteView, "Favoriten und Außenseiter");
+                    this.favouriteView.RefreshValues();
                     break;
                 case Page.YouthTalent:
                     this.ShowScreen(this.youthTalentView, "Talente neuer Jugendspieler");
@@ -309,7 +360,7 @@ namespace A3_Trainer
             foreach (int number in managers)
             {
                 ClubInfo info = this.game.ReadClubInfo(number);
-                string name = info == null ? "" : $": {(info.ManagerFirstName + " " + info.ManagerLastName).Trim()} ({info.Name})";
+                string name = info == null ? "" : $": {(info.ManagerFirstName + " " + info.ManagerLastName).Trim()} ({(info.Key.Country == 0 ? "ohne Verein" : info.Name)})";
                 int picked = number;
                 this.managerMenu.DropDownItems.Add(new ToolStripMenuItem($"Spieler {number}{name}", null, (s, e) =>
                 {
@@ -358,6 +409,8 @@ namespace A3_Trainer
             this.spiritView.RefreshValues();
             this.staffView.Club = club;
             this.staffView.RefreshValues();
+            this.groundsView.Club = club;
+            this.groundsView.RefreshValues();
         }
 
         // A club picked on the club page: its tabs follow, the picker already shows it.

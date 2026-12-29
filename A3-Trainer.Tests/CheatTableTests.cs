@@ -93,6 +93,10 @@ namespace A3_Trainer.Tests
             foreach (TvLeague league in TvLeague.All())
                 known.Add(A3Addresses.TvMoneyFactors + (uint)(league.Slot * 4));
 
+            // The pointer to every kind of building.
+            for (int building = 0; building < BuildingAddress.TypeSlots; building++)
+                known.Add(BuildingAddress.Types + (uint)(building * 4));
+
             List<string> addresses = Table.Descendants("Address").Select(a => a.Value).ToList();
             Assert.NotEmpty(addresses);
             foreach (string address in addresses)
@@ -102,6 +106,22 @@ namespace A3_Trainer.Tests
                 uint absolute = ImageBase + uint.Parse(m.Groups[1].Value, NumberStyles.HexNumber);
                 Assert.True(known.Contains(absolute), $"{address} (0x{absolute:X8}) isn't in A3Addresses");
             }
+        }
+
+        [Fact]
+        public void BuildingEntriesPointAtPriceAndConstructionTime()
+        {
+            var seen = new List<string>();
+            foreach (XElement entry in Table.Descendants("CheatEntry").Where(e => e.Element("Offsets") != null))
+            {
+                uint pointer = ImageBase + uint.Parse(entry.Element("Address").Value.Split('+')[1], NumberStyles.HexNumber);
+                Assert.InRange(pointer, BuildingAddress.Types, BuildingAddress.Types + 4 * BuildingAddress.TypeSlots - 4);
+                int offset = int.Parse(Assert.Single(entry.Element("Offsets").Elements("Offset")).Value, NumberStyles.HexNumber);
+                Assert.Equal(entry.Element("VariableType").Value == "Byte" ? BuildingAddress.TypeWeeks : BuildingAddress.TypePrice, offset);
+                seen.Add(pointer + ":" + offset);
+            }
+            Assert.NotEmpty(seen);
+            Assert.Equal(seen.Count, seen.Distinct().Count());
         }
 
         [Fact]

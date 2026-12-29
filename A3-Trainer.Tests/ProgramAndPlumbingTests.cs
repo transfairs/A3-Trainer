@@ -182,6 +182,7 @@ namespace A3_Trainer.Tests
                 new InvestmentsView(memory, game), new PersonView(memory, game), new StadiumView(memory, game), new StocksView(memory, game),
                 new JobView(memory, game), new LeagueView(memory, game), new RankingView(memory, game), new SpiritView(memory, game),
                 new StaffView(memory, game), new TvMoneyView(memory, game), new YouthTalentView(memory, game),
+                new BuildingView(memory, game), new CupView(memory, game), new FavouriteView(memory), new GroundsView(memory, game),
             })
             {
                 using (view)

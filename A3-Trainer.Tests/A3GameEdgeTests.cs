@@ -236,10 +236,12 @@ namespace A3_Trainer.Tests
             Assert.Equal(999, game.ReadClubInfo(3).ManagerPrivateMoney);
             Assert.Null(m.WrittenAt(A3Addresses.ManagerPrivateMoney)); // manager 1 untouched
 
-            // A manager without a club (country 0) has no club page.
+            // Without a club (country 0) the manager's own data stays, the club is empty.
             m.PutUInt16(data3 + 0x3E, 0);
             m.PutUInt16(data3 + 0x40, 0);
-            Assert.Null(game.ReadClubInfo(3));
+            Assert.Equal(new ClubKey(0, 0), game.ReadClubInfo(3).Key);
+            Assert.Equal("", game.ReadClubInfo(3).Name);
+            Assert.Equal(999, game.ReadClubInfo(3).ManagerPrivateMoney);
         }
 
         [Fact]

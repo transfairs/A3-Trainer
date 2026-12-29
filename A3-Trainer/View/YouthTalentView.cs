@@ -9,25 +9,33 @@ using System.Windows.Forms;
 
 namespace A3_Trainer.View
 {
-    /// <summary>How likely each talent is for a new youth player: the game's chances or a distribution of the user's.</summary>
+    /// <summary>
+    /// How likely each talent is for a new youth player: the game's chances or the user's, by youth budget and boarding school.
+    /// </summary>
     internal sealed class YouthTalentView : TrainerView
     {
+        private const int Rows = YouthChances.Levels * 2;
+
         private readonly A3Game game;
 
         private readonly RadioButton gameChances = new RadioButton { Text = "Wie im Spiel" };
         private readonly RadioButton ownChances = new RadioButton { Text = "Eigene Verteilung" };
-        private readonly NumericUpDown[] chances = Enumerable.Range(0, YouthTalent.Talents)
-            .Select(i => new NumericUpDown { Minimum = 0, Maximum = 100, TextAlign = HorizontalAlignment.Right }).ToArray();
+        private readonly NumericUpDown[] budgets = Enumerable.Range(0, YouthChances.Levels)
+            .Select(i => new NumericUpDown { Minimum = 0, Maximum = int.MaxValue, Increment = 100000, ThousandsSeparator = true, TextAlign = HorizontalAlignment.Right }).ToArray();
+        // One row per level without and with boarding school, one column per talent.
+        private readonly NumericUpDown[][] chances = Enumerable.Range(0, Rows).Select(row => Enumerable.Range(0, YouthTalent.Talents)
+            .Select(i => new NumericUpDown { Minimum = 0, Maximum = 100, TextAlign = HorizontalAlignment.Right }).ToArray()).ToArray();
+        private readonly Label[] sums = Enumerable.Range(0, Rows).Select(i => new Label { TextAlign = ContentAlignment.MiddleRight }).ToArray();
         private readonly Label[] gameValues = Enumerable.Range(0, YouthTalent.Talents).Select(i => new Label { TextAlign = ContentAlignment.MiddleRight }).ToArray();
-        private readonly Label sum = new Label();
         private readonly Label budget = new Label();
+        private readonly Button copy = new Button { Text = "Erste Zeile für alle" };
         private readonly Button save = new Button { Text = "Speichern" };
         private readonly Button reload = new Button { Text = "Neu laden" };
         private readonly Label status = new Label();
 
         private bool connected;
-        // The distribution saved, set again when the game has been restarted; null = the game's chances.
-        private int[] saved;
+        // The chances saved, set again when the game has been restarted; null = the game's.
+        private YouthChances saved;
 
         /// <summary>Creates the page, reading through <paramref name="game"/>.</summary>
         internal YouthTalentView(ProcessMemory memory, A3Game game) : base(memory)
@@ -47,37 +55,52 @@ namespace A3_Trainer.View
         private void BuildLayout()
         {
             var box = new GroupBox { Text = "Talent neuer Jugendspieler", Bounds = new Rectangle(8, 6, 598, 342) };
-            this.gameChances.SetBounds(12, 22, 280, 20);
-            this.ownChances.SetBounds(12, 44, 280, 20);
+            this.gameChances.SetBounds(12, 18, 160, 20);
+            this.ownChances.SetBounds(12, 38, 160, 20);
             this.ownChances.CheckedChanged += (s, e) => this.EnableChances();
             box.Controls.Add(this.gameChances);
             box.Controls.Add(this.ownChances);
+            this.copy.SetBounds(440, 34, 146, 25);
+            this.copy.Click += (s, e) => this.CopyFirstRow();
+            box.Controls.Add(this.copy);
 
-            box.Controls.Add(new Label { Text = "Talent", Bounds = new Rectangle(30, 76, 80, 18) });
-            box.Controls.Add(new Label { Text = "Eigene (%)", Bounds = new Rectangle(116, 76, 70, 18), TextAlign = ContentAlignment.MiddleRight });
-            box.Controls.Add(new Label { Text = "Im Spiel (%)", Bounds = new Rectangle(196, 76, 80, 18), TextAlign = ContentAlignment.MiddleRight });
+            int X(int talent) => 252 + talent * 57;
+            box.Controls.Add(new Label { Text = "Jugendetat ab (DM)", Bounds = new Rectangle(12, 66, 110, 18) });
+            box.Controls.Add(new Label { Text = "Jugendinternat", Bounds = new Rectangle(140, 66, 90, 18) });
+            for (int talent = 0; talent < YouthTalent.Talents; talent++)
+                box.Controls.Add(new Label { Text = Tables.Talents[talent] + " %", Bounds = new Rectangle(X(talent) - 6, 66, 56, 18), TextAlign = ContentAlignment.MiddleRight });
+            for (int row = 0; row < Rows; row++)
+            {
+                int y = 86 + row * 24;
+                if (row % 2 == 0)
+                {
+                    this.budgets[row / 2].SetBounds(12, y, 110, 21);
+                    box.Controls.Add(this.budgets[row / 2]);
+                }
+                box.Controls.Add(new Label { Text = row % 2 == 0 ? "ohne" : "mit", Bounds = new Rectangle(140, y + 3, 60, 18) });
+                for (int talent = 0; talent < YouthTalent.Talents; talent++)
+                {
+                    this.chances[row][talent].SetBounds(X(talent), y, 50, 21);
+                    this.chances[row][talent].ValueChanged += (s, e) => this.ShowSums();
+                    box.Controls.Add(this.chances[row][talent]);
+                }
+                this.sums[row].SetBounds(X(YouthTalent.Talents), y + 3, 48, 18);
+                box.Controls.Add(this.sums[row]);
+            }
+            this.budget.SetBounds(12, 236, 230, 18);
+            box.Controls.Add(this.budget);
             for (int talent = 0; talent < YouthTalent.Talents; talent++)
             {
-                int y = 100 + talent * 26;
-                box.Controls.Add(new Label { Text = Tables.Talents[talent], Bounds = new Rectangle(30, y + 3, 80, 18) });
-                this.chances[talent].SetBounds(126, y, 60, 21);
-                this.chances[talent].ValueChanged += (s, e) => this.ShowSum();
-                box.Controls.Add(this.chances[talent]);
-                this.gameValues[talent].SetBounds(206, y + 3, 70, 18);
+                this.gameValues[talent].SetBounds(X(talent), 236, 34, 18);
                 box.Controls.Add(this.gameValues[talent]);
             }
-            this.sum.SetBounds(30, 234, 250, 18);
-            box.Controls.Add(this.sum);
-
-            this.budget.SetBounds(300, 22, 284, 46);
-            box.Controls.Add(this.budget);
             box.Controls.Add(new Label
             {
-                Text = "Das Talent eines neuen Jugendspielers würfelt das Spiel, wenn er zu einem Verein kommt, etwa nach einem " +
-                       "Jugendtag. Je höher der Jugendetat des Vereins, desto größer die Chance auf ein großes Talent. Eine eigene " +
-                       "Verteilung gilt für alle Vereine.\n\nSie gilt, solange das Spiel läuft; nach einem Neustart des Spiels setzt " +
-                       "der Trainer sie wieder, sobald er verbunden ist.",
-                Bounds = new Rectangle(300, 76, 284, 150),
+                Text = "Das Talent eines neuen Jugendspielers würfelt das Spiel, wenn er zu einem Verein kommt oder entdeckt wird. Im " +
+                       "Spiel hängt es nur vom Jugendetat ab, nicht vom Internat. Eigene Verteilungen gelten für alle Vereine, je nach " +
+                       "ihrem Jugendetat und danach, ob sie ein fertiges Jugendinternat haben. Sie gelten, solange das Spiel läuft. Nach " +
+                       "einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.",
+                Bounds = new Rectangle(12, 264, 574, 70),
             });
             this.Controls.Add(box);
 
@@ -89,34 +112,47 @@ namespace A3_Trainer.View
             this.Controls.AddRange(new Control[] { this.save, this.reload, this.status });
         }
 
-        /// <summary>Reads the distribution in use and the game's chances for the own club (or clears the page if no game is attached).</summary>
+        /// <summary>Reads the chances in use and the game's for the own club (or clears the page if no game is attached).</summary>
         internal void RefreshValues()
         {
             this.connected = this.IsGameRunning(silent: true) && this.Talents != null;
-            int[] current = this.connected ? this.Talents.Current() : null;
+            YouthChances current = this.connected ? this.Talents.Current() : null;
             ClubKey? own = this.connected ? this.game.OwnClub() : null;
             int? youthBudget = own.HasValue ? this.game.YouthBudget(own.Value) : null;
             int[] game = youthBudget.HasValue ? this.Talents.GameDistribution(youthBudget.Value) : null;
 
+            // Without own chances, the game's as a start for them.
+            YouthChances shown = current ?? this.Start(game);
+            for (int level = 0; level < YouthChances.Levels; level++)
+                this.budgets[level].Value = Math.Max(shown.Budgets[level], 0);
             for (int talent = 0; talent < YouthTalent.Talents; talent++)
             {
                 this.gameValues[talent].Text = game != null ? game[talent].ToString(CultureInfo.InvariantCulture) : "";
-                // Without an own distribution, the game's chances as a start for one.
-                int[] start = current ?? game;
-                this.chances[talent].Value = start != null ? start[talent] : 0;
+                for (int row = 0; row < Rows; row++)
+                    this.chances[row][talent].Value = shown.Rows[row][talent];
             }
             this.budget.Text = game != null
-                ? "Jugendetat Ihres Vereins: " + youthBudget.Value.ToString("N0", CultureInfo.GetCultureInfo("de-DE")) + " DM"
+                ? "Im Spiel bei Ihrem Etat (" + youthBudget.Value.ToString("N0", CultureInfo.GetCultureInfo("de-DE")) + " DM)"
                 : "";
             this.ownChances.Checked = current != null;
             this.gameChances.Checked = current == null;
             this.gameChances.Enabled = this.ownChances.Enabled = this.save.Enabled = this.connected;
             this.EnableChances();
-            this.ShowSum();
+            this.ShowSums();
             this.status.Text = this.connected ? "" : "Kein Spiel verbunden";
         }
 
-        /// <summary>After the game has been restarted: sets the saved distribution again.</summary>
+        // The game's chances at each level's budget, or the own club's everywhere if they can't be calculated.
+        private YouthChances Start(int[] own)
+        {
+            YouthChances start = YouthChances.Same(own ?? new int[YouthTalent.Talents]);
+            if (own != null)
+                for (int row = 0; row < Rows; row++)
+                    start.Rows[row] = this.Talents.GameDistribution(start.Budgets[row / 2]);
+            return start;
+        }
+
+        /// <summary>After the game has been restarted: sets the saved chances again.</summary>
         internal void Reapply()
         {
             if (this.saved == null || this.Talents == null)
@@ -134,27 +170,45 @@ namespace A3_Trainer.View
 
         private void EnableChances()
         {
-            foreach (NumericUpDown chance in this.chances)
-                chance.Enabled = this.connected && this.ownChances.Checked;
+            bool own = this.connected && this.ownChances.Checked;
+            foreach (NumericUpDown chance in this.chances.SelectMany(row => row))
+                chance.Enabled = own;
+            for (int level = 0; level < YouthChances.Levels; level++)
+                this.budgets[level].Enabled = own && level > 0;     // the first level starts at 0
+            this.copy.Enabled = own;
         }
 
-        private int[] Chances() => this.chances.Select(c => (int)c.Value).ToArray();
-
-        private void ShowSum()
+        private void CopyFirstRow()
         {
-            int total = this.Chances().Sum();
-            this.sum.Text = "Summe: " + total + " %";
-            this.sum.ForeColor = total == 100 ? A3Theme.Text : Color.Firebrick;
+            for (int row = 1; row < Rows; row++)
+                for (int talent = 0; talent < YouthTalent.Talents; talent++)
+                    this.chances[row][talent].Value = this.chances[0][talent].Value;
+        }
+
+        private YouthChances Entered() => new YouthChances
+        {
+            Budgets = this.budgets.Select(b => (int)b.Value).ToArray(),
+            Rows = this.chances.Select(row => row.Select(c => (int)c.Value).ToArray()).ToArray(),
+        };
+
+        private void ShowSums()
+        {
+            for (int row = 0; row < Rows; row++)
+            {
+                decimal total = this.chances[row].Sum(c => c.Value);
+                this.sums[row].Text = total + " %";
+                this.sums[row].ForeColor = total == 100 ? A3Theme.Text : Color.Firebrick;
+            }
         }
 
         private void Save()
         {
             if (!this.connected || !this.IsGameRunning())
                 return;
-            int[] wanted = this.ownChances.Checked ? this.Chances() : null;
-            if (wanted != null && !YouthTalent.IsValid(wanted))
+            YouthChances wanted = this.ownChances.Checked ? this.Entered() : null;
+            if (wanted != null && !wanted.IsValid)
             {
-                this.status.Text = "Die Summe muss 100 % ergeben";
+                this.status.Text = wanted.HasRisingBudgets ? "Jede Zeile muss 100 % ergeben" : "Der Jugendetat muss von Stufe zu Stufe steigen";
                 return;
             }
             try

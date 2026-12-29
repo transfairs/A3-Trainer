@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace A3_Trainer.View
 {
-    /// <summary>A club's manager and trainer, and their dismissal by the board.</summary>
+    /// <summary>A club's manager and trainer with their dismissal by the board, and its assistant and goalkeeping coaches.</summary>
     internal sealed class StaffView : TrainerView
     {
         private readonly A3Game game;
@@ -16,6 +16,8 @@ namespace A3_Trainer.View
         private readonly Label trainer = new Label();
         private readonly CheckBox dismissManager = new CheckBox { Text = "Entlassen" };
         private readonly CheckBox dismissTrainer = new CheckBox { Text = "Entlassen" };
+        private readonly CoachFields assistant = new CoachFields("Co-Trainer", goalkeeping: false);
+        private readonly CoachFields goalkeeping = new CoachFields("Torwarttrainer", goalkeeping: true);
         private readonly Button save = new Button { Text = "Speichern" };
         private readonly Button reload = new Button { Text = "Neu laden" };
         private readonly Label status = new Label();
@@ -39,13 +41,13 @@ namespace A3_Trainer.View
 
         private void BuildLayout()
         {
-            var staff = new GroupBox { Text = "Trainerstab", Bounds = new Rectangle(8, 8, 598, 186) };
-            staff.Controls.Add(new Label { Text = "Manager", Bounds = new Rectangle(12, 27, 100, 18) });
-            this.manager.SetBounds(120, 27, 300, 18);
-            this.dismissManager.SetBounds(440, 24, 140, 22);
-            staff.Controls.Add(new Label { Text = "Trainer", Bounds = new Rectangle(12, 59, 100, 18) });
-            this.trainer.SetBounds(120, 59, 300, 18);
-            this.dismissTrainer.SetBounds(440, 56, 140, 22);
+            var staff = new GroupBox { Text = "Manager und Trainer", Bounds = new Rectangle(8, 4, 598, 140) };
+            staff.Controls.Add(new Label { Text = "Manager", Bounds = new Rectangle(12, 23, 100, 18) });
+            this.manager.SetBounds(120, 23, 300, 18);
+            this.dismissManager.SetBounds(440, 20, 140, 22);
+            staff.Controls.Add(new Label { Text = "Trainer", Bounds = new Rectangle(12, 49, 100, 18) });
+            this.trainer.SetBounds(120, 49, 300, 18);
+            this.dismissTrainer.SetBounds(440, 46, 140, 22);
             staff.Controls.AddRange(new Control[] { this.manager, this.dismissManager, this.trainer, this.dismissTrainer });
             staff.Controls.Add(new Label
             {
@@ -53,9 +55,12 @@ namespace A3_Trainer.View
                        "hätte die Mehrheit der Aktionäre dafür gestimmt. Am Tag darauf stellt der Verein einen Nachfolger ein. " +
                        "Das geht bei Vereinen mit und ohne Aktien. Wer Manager und Trainer zugleich ist, geht ganz. " +
                        "Manager und Trainer, die ein Spieler ist, bleiben im Amt.",
-                Bounds = new Rectangle(12, 96, 574, 80),
+                Bounds = new Rectangle(12, 76, 574, 58),
             });
             this.Controls.Add(staff);
+            this.assistant.Box.SetBounds(8, 150, 296, 174);
+            this.goalkeeping.Box.SetBounds(310, 150, 296, 174);
+            this.Controls.AddRange(new Control[] { this.assistant.Box, this.goalkeeping.Box });
             // One coach in both roles leaves as a whole, so the two boxes go together.
             this.dismissManager.CheckedChanged += (s, e) => this.Couple(this.dismissManager, this.dismissTrainer);
             this.dismissTrainer.CheckedChanged += (s, e) => this.Couple(this.dismissTrainer, this.dismissManager);
@@ -73,6 +78,8 @@ namespace A3_Trainer.View
         {
             this.shown = this.IsGameRunning(silent: true) ? this.game.ReadStaff(this.Club) : null;
             this.save.Enabled = this.shown != null;
+            this.assistant.Show(this.shown != null ? this.game.ReadAssistantCoach(this.Club, goalkeeping: false) : null, this.game.BaseYear());
+            this.goalkeeping.Show(this.shown != null ? this.game.ReadAssistantCoach(this.Club, goalkeeping: true) : null, this.game.BaseYear());
             if (this.shown == null)
             {
                 this.manager.Text = this.trainer.Text = "";
@@ -111,6 +118,9 @@ namespace A3_Trainer.View
             try
             {
                 this.game.SaveStaff(this.shown, this.dismissManager.Checked, this.dismissTrainer.Checked);
+                foreach (CoachFields coach in new[] { this.assistant, this.goalkeeping })
+                    if (coach.Shown != null)
+                        this.game.SaveAssistantCoach(coach.Shown, coach.Edited());
                 Logger.Debug("Trainerstab gespeichert");
                 this.RefreshValues();
                 this.status.Text = "Gespeichert";
@@ -119,6 +129,76 @@ namespace A3_Trainer.View
             {
                 Logger.Error("Trainerstab konnte nicht gespeichert werden", ex);
                 this.status.Text = "Fehler beim Speichern";
+            }
+        }
+
+        // The fields of one coach.
+        private sealed class CoachFields
+        {
+            private readonly TextBox firstName = new TextBox { MaxLength = 31 };
+            private readonly TextBox lastName = new TextBox { MaxLength = 31 };
+            private readonly NumericUpDown competence = new NumericUpDown { Maximum = 15 };
+            private readonly ComboBox reputation = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            private readonly NumericUpDown salary = new NumericUpDown { Maximum = 100000000, Increment = 10000, ThousandsSeparator = true };
+            private readonly NumericUpDown contractEnd = new NumericUpDown { Maximum = ushort.MaxValue };
+
+            internal CoachFields(string title, bool goalkeeping)
+            {
+                this.Box = new GroupBox { Text = title };
+                this.Row(20, "Vorname", this.firstName);
+                this.Row(45, "Nachname", this.lastName);
+                this.Row(70, "Kompetenz", this.competence);
+                this.Row(95, "Gehalt (DM/Jahr)", this.salary);
+                this.Row(120, "Vertrag bis", this.contractEnd);
+                this.reputation.Items.AddRange(AssistantCoach.Reputations);
+                if (!goalkeeping)
+                    this.Row(145, "Ruf", this.reputation);
+            }
+
+            /// <summary>The group with the coach's fields.</summary>
+            internal GroupBox Box { get; }
+
+            /// <summary>The coach as read from the game, null = the club has none.</summary>
+            internal AssistantCoach Shown { get; private set; }
+
+            private void Row(int y, string text, Control field)
+            {
+                this.Box.Controls.Add(new Label { Text = text, Bounds = new Rectangle(12, y + 3, 100, 18) });
+                field.SetBounds(120, y, 164, 21);
+                this.Box.Controls.Add(field);
+            }
+
+            /// <summary>Fills the fields, or empties and locks them without a coach.</summary>
+            internal void Show(AssistantCoach coach, int baseYear)
+            {
+                this.Shown = coach;
+                foreach (Control field in new Control[] { this.firstName, this.lastName, this.competence, this.reputation, this.salary, this.contractEnd })
+                    field.Enabled = coach != null;
+                this.firstName.Text = coach?.FirstName ?? "";
+                this.lastName.Text = coach?.LastName ?? "";
+                this.competence.Value = Math.Min(coach?.Competence ?? 0, (int)this.competence.Maximum);
+                this.reputation.SelectedIndex = coach != null && coach.Reputation < this.reputation.Items.Count ? coach.Reputation : -1;
+                this.salary.Value = Math.Min(Math.Max(coach?.Salary ?? 0, 0), this.salary.Maximum);
+                this.contractEnd.Minimum = 0;
+                this.contractEnd.Maximum = ushort.MaxValue;
+                this.contractEnd.Value = coach?.ContractEnd ?? 0;
+                if (coach == null)
+                    return;
+                this.contractEnd.Minimum = Math.Min(coach.ContractEnd, baseYear + 1);
+                this.contractEnd.Maximum = Math.Max(coach.ContractEnd, baseYear + A3Game.CoachContractYears);
+            }
+
+            /// <summary>The shown coach with the values of the fields.</summary>
+            internal AssistantCoach Edited()
+            {
+                AssistantCoach edited = this.Shown.Clone();
+                edited.FirstName = this.firstName.Text;
+                edited.LastName = this.lastName.Text;
+                edited.Competence = (int)this.competence.Value;
+                edited.Reputation = this.reputation.SelectedIndex >= 0 ? this.reputation.SelectedIndex : this.Shown.Reputation;
+                edited.Salary = (int)this.salary.Value;
+                edited.ContractEnd = (int)this.contractEnd.Value;
+                return edited;
             }
         }
     }

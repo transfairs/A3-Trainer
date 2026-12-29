@@ -77,8 +77,8 @@ namespace A3_Trainer.Controller
                 return false;
             }
 
-            // In the menus before a career is loaded there is no own club yet - keep trying.
-            if (!this.game.OwnClub().HasValue)
+            // In the menus before a career is loaded there is neither an own club nor a manager without one - keep trying.
+            if (!this.game.OwnClub().HasValue && !this.game.IsWithoutClub(this.game.ActiveManager()))
                 return false;
 
             Logger.Debug($"Mit Anstoss 3 verbunden (Prozess {candidate.Id})");
@@ -95,9 +95,11 @@ namespace A3_Trainer.Controller
             }
 
             ClubKey? club;
+            bool withoutClub;
             try
             {
                 club = this.game.OwnClub();
+                withoutClub = !club.HasValue && this.game.IsWithoutClub(this.game.ActiveManager());
             }
             catch (Exception ex)
             {
@@ -105,8 +107,8 @@ namespace A3_Trainer.Controller
                 return;
             }
 
-            // Loading another career (or going back to the menus) changes or clears the own club.
-            if (!club.HasValue)
+            // Loading another career, a new job or the loss of one changes the own club; in the menus nothing is loaded.
+            if (!club.HasValue && !withoutClub)
                 return;
             if (this.shownPid == this.gameProcess.Id && this.shownClub.Equals(club))
                 return;

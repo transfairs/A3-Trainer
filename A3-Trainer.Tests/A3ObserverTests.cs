@@ -1,4 +1,5 @@
 using A3_Trainer.Controller;
+using A3_Trainer.Model;
 using AnstossTrainer.Shared;
 using AnstossTrainer.Shared.Tests;
 using System;
@@ -143,6 +144,26 @@ namespace A3_Trainer.Tests
                 Assert.Equal(0, TestHelpers.Get<int>(observer, "shownPid"));
                 Application.DoEvents();                            // runs OnGameLost
                 Assert.Same(Waiting(window), TestHelpers.Get<Panel>(window, "content").Controls[0]);
+            }
+        });
+
+        [Fact]
+        public void AManagerWithoutAClub_IsAttachedTo_AndLosingTheClubRefreshesTheWindow() => StaThread.Run(() =>
+        {
+            using (var window = new MainWindow())
+            {
+                Assert.True(TryAttach(new A3Observer(window, new ProcessMemory(), new A3Game(A3GameTests.WithoutClub())), Process.GetCurrentProcess()));
+
+                FakeGameMemory m = A3GameTests.Career();
+                var observer = new A3Observer(window, new ProcessMemory(), new A3Game(m));
+                TestHelpers.Set(observer, "gameProcess", Process.GetCurrentProcess());
+                Update(observer);
+                Assert.Equal(new ClubKey(14, 1), TestHelpers.Get<ClubKey?>(observer, "shownClub"));
+
+                m.PutUInt16(A3Addresses.ManagerClubCountry, 0);
+                Update(observer);
+                Assert.Null(TestHelpers.Get<ClubKey?>(observer, "shownClub"));
+                Assert.Equal(Process.GetCurrentProcess().Id, TestHelpers.Get<int>(observer, "shownPid"));
             }
         });
 

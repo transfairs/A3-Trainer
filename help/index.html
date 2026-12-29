@@ -76,7 +76,7 @@
 
           <div class="callout tip">
             <strong class="label">Automatische Verbindung</strong>
-            Der Trainer verbindet sich von selbst mit dem Spiel, egal ob er vor oder nach <em>Anstoss 3</em> gestartet wird. Startet das Spiel neu oder laden Sie einen anderen Spielstand, aktualisiert er sich automatisch. Im Hauptmenü des Spiels wartet er, bis eine Karriere geladen ist. Unter Linux funktioniert das auch mit Wine oder Proton, wenn Trainer und Spiel im selben Wine-Präfix laufen.
+            Der Trainer verbindet sich von selbst mit dem Spiel, egal ob er vor oder nach <em>Anstoss 3</em> gestartet wird. Startet das Spiel neu oder laden Sie einen anderen Spielstand, aktualisiert er sich automatisch. Im Hauptmenü des Spiels wartet er, bis eine Karriere geladen ist. Hat der Manager gerade keinen Verein, bleiben die Seiten für andere Vereine, den Manager und die Spielmechaniken nutzbar. Unter Linux funktioniert das auch mit Wine oder Proton, wenn Trainer und Spiel im selben Wine-Präfix laufen.
           </div>
 
           <fieldset class="groupbox">
@@ -87,7 +87,7 @@
                 <figcaption>Eigener Kader: Spielerliste links, Details mit Registerkarten rechts</figcaption>
               </figure>
               <figure>
-                <img class="screenshot" src="img/club.png" alt="Verein: Vereinsauswahl über den Reitern Verein, Identität, Trikots, Stadion, Finanzen, Anlagen, Präsidium, Teamgeist und Trainerstab">
+                <img class="screenshot" src="img/club.png" alt="Verein: Vereinsauswahl über den Reitern Verein, Identität, Trikots, Stadion, Finanzen, Anlagen, Präsidium, Teamgeist, Trainerstab und Gelände">
                 <figcaption>Verein: Auswahl des Vereins über den Reitern, darunter seine Daten</figcaption>
               </figure>
             </div>
@@ -96,8 +96,8 @@
 
           <div class="toc-grid">
             <a class="toc-card" href="#spieler" data-jump="spieler"><h3>Spieler</h3><p>Kader, nächsten Gegner und jeden anderen Verein bearbeiten: Daten, Positionen, Fähigkeiten, Eigenschaften, Vertrag, Privatleben, Wechsel, neue Spieler.</p></a>
-            <a class="toc-card" href="#verein" data-jump="verein"><h3>Verein &amp; Manager</h3><p>Jeder Verein: Daten, Identität, Trikots, Stadion, Finanzen, Anlagen, Präsidium, Teamgeist und Trainerstab; Aufsteiger und Abschlusstabellen zum Saisonende, die 5-Jahres-Wertung, das Fernsehgeld der Ligen; der Manager: Vertrag, Person, Karriere, Aktien und Vereinswechsel.</p></a>
-            <a class="toc-card" href="#mechaniken" data-jump="mechaniken"><h3>Spielmechaniken</h3><p>Hilfen während des Spiels, etwa die Wirkung jeder Interview-Antwort, die Spielgeschwindigkeit, die Überheblichkeit der Favoriten oder das Talent neuer Jugendspieler.</p></a>
+            <a class="toc-card" href="#verein" data-jump="verein"><h3>Verein &amp; Manager</h3><p>Jeder Verein: Daten, Identität, Trikots, Stadion, Finanzen, Anlagen, Präsidium, Teamgeist, Trainerstab und Gelände; Aufsteiger und Abschlusstabellen zum Saisonende, Finalisten und Pokalsieger, die 5-Jahres-Wertung, das Fernsehgeld der Ligen, die Baupreise; der Manager: Vertrag, Person, Karriere, Aktien und Vereinswechsel.</p></a>
+            <a class="toc-card" href="#mechaniken" data-jump="mechaniken"><h3>Spielmechaniken</h3><p>Hilfen während des Spiels, etwa die Wirkung jeder Interview-Antwort, die Spielgeschwindigkeit, die Überheblichkeit der Favoriten, eigene Regeln für Favoriten und Außenseiter oder das Talent neuer Jugendspieler.</p></a>
             <a class="toc-card" href="#faq" data-jump="faq"><h3>Fehlerbehebung</h3><p>Häufige Fragen, bekannte Grenzen und die Logdatei.</p></a>
           </div>
         </div>
@@ -222,7 +222,7 @@
             <dl class="field-list">
               <dt>Werte für alle</dt><dd>Stärke, Talent, Form, Alter, Vertrag bis, Im Verein seit, Kondition und Frische für alle Spieler der Liste. Ausgefüllte Felder gelten für alle, leere bleiben unverändert. <span class="btn-tag">Für alle setzen</span> schreibt die Werte sofort.</dd>
               <dt>Alter</dt><dd>In Jahren zum aktuellen Spieldatum; Tag und Monat des Geburtstags bleiben.</dd>
-              <dt>Vertrag bis</dt><dd>Jahr, in dem die Verträge am 30.6. enden, frühestens das Ende der laufenden Saison.</dd>
+              <dt>Vertrag bis</dt><dd>Jahr, in dem die Verträge am 30.6. enden, frühestens das Ende der laufenden Saison, höchstens etwa 100 Jahre im Voraus.</dd>
               <dt>Im Verein seit</dt><dd>Wie viele Jahre die Spieler zum aktuellen Spieldatum schon im Verein sind. Davon hängt die Eingespieltheit der Mannschaft am stärksten ab: Das Spiel rechnet sie vor jeder Aufstellung und jedem Spiel neu aus, vor allem aus der Zeit der Spieler im Verein (bis zu fünf Jahre zählen), außerdem aus passenden Positionen, Freundschaften und Feindschaften in der Aufstellung, dem Training und der Amtszeit des Managers. Die neue Eingespieltheit zeigt das Spiel in der nächsten Mannschaftsaufstellung.</dd>
               <dt>Einfrieren</dt><dd>Mit <strong>einfrieren</strong> neben Kondition oder Frische schreibt der Trainer den eingetragenen Wert jede Sekunde zurück, auch wenn das Spiel ihn verändert, solange der Haken gesetzt ist. Das Einfrieren gilt für den Verein, bei dem Sie es eingeschaltet haben, und endet, sobald Sie einen anderen Verein anzeigen oder das Spiel beendet wird.</dd>
             </dl>
@@ -241,7 +241,7 @@
               <dt>Auflaufprämie</dt><dd>In 100 DM pro Spiel.</dd>
               <dt>Torprämie</dt><dd>In 100 DM pro Tor.</dd>
               <dt>Ausstiegsklausel</dt><dd>Feste Ablöse in 10.000 DM, für die der Spieler wechseln darf; 0 = keine.</dd>
-              <dt>Vertrag bis</dt><dd>Jahr, in dem der Vertrag am 30.6. endet, frühestens das Ende der laufenden Saison. Einen Spieler mit abgelaufenem Vertrag zeigt das Spiel als abwesend, er kann nicht aufgestellt werden.</dd>
+              <dt>Vertrag bis</dt><dd>Jahr, in dem der Vertrag am 30.6. endet, frühestens das Ende der laufenden Saison, höchstens etwa 100 Jahre im Voraus. Einen Spieler mit abgelaufenem Vertrag zeigt das Spiel als abwesend, er kann nicht aufgestellt werden.</dd>
               <dt>Vertrag gilt</dt><dd>alle Ligen, nur erste Liga, mind. 2. Liga oder mind. 3. Liga.</dd>
               <dt>Optionen</dt><dd>Option Verein bzw. Option Spieler auf Verlängerung und Stammplatzgarantie.</dd>
             </dl>
@@ -386,6 +386,17 @@
             <p>Manager und Trainer des Vereins. Ein Haken bei „Entlassen“ lässt den Vorstand den Manager oder Trainer zum nächsten Wochenwechsel entlassen, so als hätte die Mehrheit der Aktionäre dafür gestimmt; am Tag darauf stellt der Verein einen Nachfolger ein. Das geht bei Vereinen mit und ohne Aktien.</p>
             <dl class="field-list">
               <dt>Manager, Trainer</dt><dd>Der Name, bei Spielern mit ihrer Nummer. Wer beide Ämter zugleich hat, geht ganz. Manager und Trainer, die ein Spieler ist, bleiben im Amt; ihre Haken sind gesperrt.</dd>
+              <dt>Co-Trainer, Torwarttrainer</dt><dd>Name, Kompetenz (0 bis 15), Jahresgehalt und Vertragsende, beim Co-Trainer auch der Ruf. Der Vertrag kann bis zu fünf Jahre laufen. Beschäftigt der Verein keinen, sind die Felder gesperrt; einstellen können Sie einen im Spiel über das Telefon.</dd>
+            </dl>
+            <p>Eine Vertragsverlängerung lehnt ein Co-Trainer oder Torwarttrainer im Spiel eher ab, wenn sein Gehalt für seine Kompetenz niedrig ist oder seine Kompetenz über dem Level des Managers liegt.</p>
+            <img class="screenshot" src="img/staff.png" alt="Trainerstab: Manager und Trainer, darunter die Felder für Co-Trainer und Torwarttrainer">
+          </fieldset>
+          <fieldset class="groupbox">
+            <legend>Gelände (<span class="menu-path">Verein → Eigener Verein</span>, Reiter „Gelände“)</legend>
+            <p>Die Gebäude auf dem Vereinsgelände und die Wochen, bis eine Baustelle fertig ist.</p>
+            <dl class="field-list">
+              <dt>Baustelle fertigstellen</dt><dd>Haken Sie eine Baustelle an und speichern Sie. Zum nächsten Wochenwechsel ist das Gebäude fertig, und das Spiel meldet es wie gewohnt. Schließen Sie vorher im Spiel das Vereinsgelände.</dd>
+              <dt>Jugendinternat</dt><dd>Zeigt, ob der Verein ein fertiges Jugendinternat hat. Bei Vereinen, für die das Spiel kein Gelände mit einzelnen Gebäuden führt, schalten Sie es hier ein und aus.</dd>
             </dl>
           </fieldset>
           <fieldset class="groupbox">
@@ -396,6 +407,16 @@
               <dt>Abschlusstabellen der übrigen Länder</dt><dd>Die Länder ohne gespielte Ligen führen nur eine kurze Tabelle mit acht Vereinen, aus der das Spiel am Saisonende Meister und Europapokalplätze nimmt. Die Liste zeigt den aktuellen Stand mit Punkten und gespielten Runden. Mit <span class="btn-tag">▲</span> und <span class="btn-tag">▼</span> ändern Sie die Reihenfolge; mit dem Haken bei „Abschlusstabelle festlegen“ endet die Saison genau so: Der Erste wird Meister, die Europapokalplätze folgen der Liste.</dd>
             </dl>
             <img class="screenshot" src="img/season-end.png" alt="Saisonende: Aufsteiger von unten mit angehakten Vereinen und Abschlusstabelle eines Landes ohne gespielte Ligen">
+          </fieldset>
+          <fieldset class="groupbox">
+            <legend>Pokale (<span class="menu-path">Verein → Pokale</span>)</legend>
+            <p>Bestimmt die Finalisten der Pokale und die Pokalsieger der Länder ohne gespielte Ligen. Die Auswahl gilt für die laufende Saison, nach dem Saisonende ist sie wieder leer.</p>
+            <dl class="field-list">
+              <dt>Endspiele</dt><dd>Wählen Sie den EU-Meisterpokal, den EU-Vereinspokal oder den Pokal eines Landes mit gespielten Ligen, setzen Sie den Haken bei „Finalisten festlegen“ und wählen Sie zwei Vereine. Nach dem Halbfinale stehen sie im Finale, auch wenn sie vorher ausgeschieden sind oder gar nicht teilgenommen haben. Das Finale wird normal gespielt. Ein Verein kann nur in einem der beiden europäischen Finals stehen.</dd>
+              <dt>Zeitpunkt</dt><dd>Die europäischen Finals setzt das Spiel Ende April an, die der Landespokale zwischen Ende März und Mitte April. Danach zeigt die Seite die Finalisten nur noch an.</dd>
+              <dt>Pokalsieger der übrigen Länder</dt><dd>In den Ländern ohne gespielte Ligen lost das Spiel den Pokalsieger am Saisonende aus. Der gewählte Verein gewinnt den Pokal und erhält den Europapokalplatz des Pokalsiegers. Mit „vom Spiel ausgelost“ bleibt es beim Los.</dd>
+            </dl>
+            <img class="screenshot" src="img/cups.png" alt="Pokale: zwei ausgewählte Finalisten des EU-Meisterpokals und ein Pokalsieger für Belgien">
           </fieldset>
           <fieldset class="groupbox">
             <legend>5-Jahres-Wertung (<span class="menu-path">Verein → 5-Jahres-Wertung</span>)</legend>
@@ -416,6 +437,16 @@
             </dl>
             <p>Die Beträge gelten, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist. Die Fernsehgelder im Pokal und im Europapokal legt das Spiel fest.</p>
             <img class="screenshot" src="img/tv-money.png" alt="Fernsehgeld: Ligen aller Länder mit dem Betrag pro Verein und Saison">
+          </fieldset>
+          <fieldset class="groupbox">
+            <legend>Baupreise (<span class="menu-path">Verein → Baupreise</span>)</legend>
+            <p>Was die Gebäude für das Vereinsgelände kosten und wie lange ihr Bau dauert, für alle Vereine.</p>
+            <dl class="field-list">
+              <dt>Preis (DM), Bauzeit (Wochen)</dt><dd>Gelten für neue Bauaufträge. Der Abriss kostet ein Zwanzigstel des Preises. Mit dem Preis ändert sich auch der Wert, mit dem fertige Gebäude zum Vereinsvermögen zählen.</dd>
+              <dt>Alle Preise auf (%)</dt><dd><span class="btn-tag">Alle Preise ändern</span> setzt jeden Preis auf diesen Anteil des Preises, der gerade im Spiel gilt.</dd>
+            </dl>
+            <p>Die Preise und Bauzeiten gelten, solange das Spiel läuft. Nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.</p>
+            <img class="screenshot" src="img/building-prices.png" alt="Baupreise: Liste der Gebäude mit Preis und Bauzeit">
           </fieldset>
           <fieldset class="groupbox">
             <legend>Manager (<span class="menu-path">Trainer → Manager</span>, Reiter „Manager“)</legend>
@@ -493,9 +524,21 @@
             <p>Unter <span class="menu-path">Spielmechaniken → Überheblichkeit der Favoriten</span> wird das seltener: <span class="menu-path">Seltener</span> mit zwei Dritteln, <span class="menu-path">Viel seltener</span> mit einem Drittel der Wahrscheinlichkeit, <span class="menu-path">Aus</span> gar nicht mehr. Das gilt für alle Mannschaften, für berechnete Spiele wie für das 3D-Spiel, ab dem nächsten Spiel. Die Einstellung gilt, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.</p>
           </fieldset>
           <fieldset class="groupbox">
+            <legend>Favoriten und Außenseiter</legend>
+            <p>Unter <span class="menu-path">Spielmechaniken → Favoriten und Außenseiter</span> legen Sie mit <span class="menu-path">Eigene Regeln</span> fest, wie stark ungleiche Mannschaften gegeneinander spielen. Bis zu drei Regeln sind möglich.</p>
+            <dl class="field-list">
+              <dt>Vorsprung ab</dt><dd>Unterschied der Gesamtstärken, ab dem die Regel gilt. Die Gesamtstärke steht in der Mannschaftsaufstellung des Spiels unter „Ges.“. Erreicht ein Spiel mehrere Regeln, gilt die mit dem größten Vorsprung.</dd>
+              <dt>In % der Spiele</dt><dd>Wie oft die Regel in solchen Spielen greift. In den übrigen spielen beide Mannschaften mit voller Stärke.</dd>
+              <dt>Favorit, Gegner</dt><dd>Mit wie viel Prozent ihrer Stärke die Mannschaften spielen, von 10 bis 300. Ein hoher Wert für den Favoriten und ein niedriger für den Gegner machen den Sieg des Favoriten wahrscheinlicher, umgekehrt gibt es mehr Überraschungen.</dd>
+            </dl>
+            <p>Eigene Regeln ersetzen die Überheblichkeit der Favoriten. Sie gelten für die Spiele aller Vereine ab dem nächsten Spieltag, solange das Spiel läuft. Nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist. <span class="menu-path">Wie im Spiel</span> schaltet sie ab.</p>
+            <img class="screenshot" src="img/favourites.png" alt="Favoriten und Außenseiter: drei Regeln mit Vorsprung, Häufigkeit und Stärke beider Mannschaften">
+          </fieldset>
+          <fieldset class="groupbox">
             <legend>Jugendtalente</legend>
-            <p>Kommt ein neuer Jugendspieler zu einem Verein, etwa nach einem Jugendtag, würfelt das Spiel sein Talent. Je höher der Jugendetat des Vereins, desto größer die Chance auf ein riesiges oder großes Talent; bei 500.000 DM Jugendetat sind es 7 % riesig, 13 % groß, 47 % mittel, 20 % klein und 13 % keins.</p>
-            <p>Unter <span class="menu-path">Spielmechaniken → Jugendtalente</span> legen Sie mit <span class="menu-path">Eigene Verteilung</span> selbst fest, mit wie viel Prozent jedes Talent vorkommt; zusammen müssen es 100 % sein. Daneben zeigt die Seite die Verteilung des Spiels beim Jugendetat Ihres Vereins. Die eigene Verteilung gilt für die neuen Jugendspieler aller Vereine; wer schon im Verein ist, behält sein Talent. <span class="menu-path">Wie im Spiel</span> stellt die Chancen des Spiels wieder her. Die Einstellung gilt, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.</p>
+            <p>Kommt ein neuer Jugendspieler zu einem Verein, etwa nach einem Jugendtag, oder wird ein Talent entdeckt, würfelt das Spiel sein Talent. Je höher der Jugendetat des Vereins, desto größer die Chance auf ein riesiges oder großes Talent; ein Jugendinternat ändert daran im Spiel nichts. Zum Beispiel sind es bei 500.000 DM Jugendetat 7 % riesig, 13 % groß, 47 % mittel, 20 % klein und 13 % keins.</p>
+            <p>Unter <span class="menu-path">Spielmechaniken → Jugendtalente</span> legen Sie mit <span class="menu-path">Eigene Verteilung</span> selbst fest, mit wie viel Prozent jedes Talent vorkommt. Dafür gibt es drei Stufen nach dem Jugendetat, jeweils für Vereine ohne und mit Jugendinternat. Ab welchem Etat die zweite und dritte Stufe gelten, stellen Sie links ein. Jede Zeile muss 100 % ergeben, <span class="btn-tag">Erste Zeile für alle</span> übernimmt die erste Zeile in die übrigen. Darunter zeigt die Seite die Verteilung des Spiels beim Jugendetat Ihres Vereins. Die eigene Verteilung gilt für die neuen Jugendspieler aller Vereine; wer schon im Verein ist, behält sein Talent. <span class="menu-path">Wie im Spiel</span> stellt die Chancen des Spiels wieder her. Die Einstellung gilt, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.</p>
+            <img class="screenshot" src="img/youth-talents.png" alt="Jugendtalente: Verteilung in Prozent für drei Stufen des Jugendetats, jeweils ohne und mit Jugendinternat">
           </fieldset>
         </div>
       </section>
@@ -524,7 +567,7 @@
 
           <fieldset class="groupbox">
             <legend>Cheat-Engine-Tabelle</legend>
-            <p>Dem Download liegt <code>A3-Trainer.ct</code> für <a href="https://www.cheatengine.org/" target="_blank" rel="noopener">Cheat Engine</a> bei. Feste Einträge gibt es für den Manager, für Vermögen am Saisonbeginn, Punktabzug, Lizenz, Stimmung, Respekt der Gegner und Entlassungen im Trainerstab des eigenen Vereins, für das Basisjahr und den Schalter für Entlassungen sowie für die Zinsen, die Kursindizes der Anlagepartner und das Fernsehgeld der Ligen. Das Skript <em>Kader (eigener Verein und nächster Gegner)</em> liest beim Aktivieren beide Kader ein und legt für jeden Spieler dieselben Felder an wie der Trainer: Positionen, Talent und starker Fuß als Auswahl, Fähigkeiten, Eigenschaften und Charakter als einzelne Schalter.</p>
+            <p>Dem Download liegt <code>A3-Trainer.ct</code> für <a href="https://www.cheatengine.org/" target="_blank" rel="noopener">Cheat Engine</a> bei. Feste Einträge gibt es für den Manager, für Vermögen am Saisonbeginn, Punktabzug, Lizenz, Stimmung, Respekt der Gegner und Entlassungen im Trainerstab des eigenen Vereins, für das Basisjahr und den Schalter für Entlassungen sowie für die Zinsen, die Kursindizes der Anlagepartner, das Fernsehgeld der Ligen sowie die Baupreise und Bauzeiten der Gebäude. Das Skript <em>Kader (eigener Verein und nächster Gegner)</em> liest beim Aktivieren beide Kader ein und legt für jeden Spieler dieselben Felder an wie der Trainer: Positionen, Talent und starker Fuß als Auswahl, Fähigkeiten, Eigenschaften und Charakter als einzelne Schalter.</p>
             <p>Der Eintrag <em>Kader</em> ist ein Skript und zeigt zunächst keine Spieler. Sie müssen ihn einschalten, dann füllt er sich:</p>
             <ol>
               <li>Starten Sie Anstoss 3 und laden Sie einen Spielstand. Im Hauptmenü gibt es noch keine Kader.</li>
@@ -543,8 +586,8 @@
               <li><strong>Motivation</strong> berechnet das Spiel selbst, der Trainer zeigt sie nur an.</li>
               <li>Bei <strong>Torhütern</strong> zeigt das Spiel eine niedrigere Kondition an als gespeichert.</li>
               <li>Mehrere Manager: Zeigt der Trainer nicht den Manager, der am Zug ist, wählen Sie ihn im Menü <span class="menu-path">Trainer</span>.</li>
-              <li>Die Einstellungen unter <span class="menu-path">Verein → Saisonende</span> speichert das Spiel nicht im Spielstand; nach einem Neustart des Spiels sind sie neu zu setzen.</li>
-              <li>Das <span class="menu-path">Fernsehgeld</span> und die Verteilung der <span class="menu-path">Jugendtalente</span> setzt der Trainer nach einem Neustart des Spiels nur dann wieder, wenn er dazwischen geöffnet blieb.</li>
+              <li>Die Einstellungen unter <span class="menu-path">Verein → Saisonende</span> und <span class="menu-path">Verein → Pokale</span> speichert das Spiel nicht im Spielstand; nach einem Neustart des Spiels sind sie neu zu setzen.</li>
+              <li>Das <span class="menu-path">Fernsehgeld</span>, die <span class="menu-path">Baupreise</span>, die Regeln für <span class="menu-path">Favoriten und Außenseiter</span> und die Verteilung der <span class="menu-path">Jugendtalente</span> setzt der Trainer nach einem Neustart des Spiels nur dann wieder, wenn er dazwischen geöffnet blieb.</li>
             </ul>
           </fieldset>
 

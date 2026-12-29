@@ -219,6 +219,31 @@ namespace A3_Trainer.Tests
         });
 
         [Fact]
+        public void Save_AcceptsContractEndsOfALateCareer() => StaThread.Run(() =>
+        {
+            FakeGameMemory m = Squad();
+            uint end = Record(Defender) + RecordOffset.ContractEnd;
+            m.PutUInt16(end, 2100);
+            m.PutUInt16(A3Addresses.BaseYear, 2165);
+            using (PlayerView view = View(m))
+            {
+                Select(view, Defender);
+                NumericUpDown field = Field<NumericUpDown>(view, "contractEnd");
+                Assert.Equal(2100, field.Value);
+
+                field.Value = 2266;
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal("Vertrag bis: spätestens 2265", Status(view));
+                Assert.Null(m.WrittenAt(end));
+
+                field.Value = 2170;
+                TestHelpers.Click(Field<Button>(view, "save"));
+                Assert.Equal("Gespeichert", Status(view));
+                Assert.Equal(BitConverter.GetBytes((ushort)2170), m.WrittenAt(end));
+            }
+        });
+
+        [Fact]
         public void ShowAndSave_ContractHealthAndForm() => StaThread.Run(() =>
         {
             FakeGameMemory m = Squad();

@@ -167,6 +167,8 @@ namespace A3_Trainer.Controller
         internal const int ClubCoachBoth = 0x9C, ClubCopyCoachBoth = 0x7E;           // computer manager and trainer in one
         internal const int ClubCoachManager = 0x9E, ClubCopyCoachManager = 0x80;
         internal const int ClubCoachTrainer = 0xA0, ClubCopyCoachTrainer = 0x82;
+        internal const int ClubAssistantCoach = 0xA2, ClubCopyAssistantCoach = 0x84;
+        internal const int ClubGoalkeepingCoach = 0xA4, ClubCopyGoalkeepingCoach = 0x86;
         internal const int ClubHumanManager = 0xA8, ClubCopyHumanManager = 0x8A;
         internal const int ClubHumanTrainer = 0xA9, ClubCopyHumanTrainer = 0x8B;
         internal const int ClubDismissManager = 0xB2, ClubCopyDismissManager = 0x90;
@@ -345,6 +347,12 @@ namespace A3_Trainer.Controller
         internal const uint TrainerList = 0x00BE3940;
         internal const int TrainerSize = 0x54;
         internal const int TrainerSlots = 0x5DC;
+        internal const uint GoalkeepingCoachList = 0x00BE1818;   // entries like the trainers', numbers 1-100
+        internal const int GoalkeepingCoachSlots = 101;
+        internal const int CoachCompetence = 0x04;    // byte, 0-15
+        internal const int CoachReputation = 0x06;    // byte, 0-6
+        internal const int CoachContractYears = 0x0C; // byte, years left, 1-5 while employed
+        internal const int CoachSalary = 0x10;        // dword, DM per year
         internal const uint ManagerClubCountry = 0x01B99606;  // word
         internal const uint ManagerClubNumber = 0x01B99608;   // word, number within the country
         internal const uint ManagerSalary = 0x01B99638;       // dword, DM per year; first field of the contract
@@ -545,6 +553,48 @@ namespace A3_Trainer.Controller
         internal const int SimpleTableRoundsPerSeason = 34;  // rounds on season days 48 to 321 (table 0x00891A90)
         internal const uint EuropeanPlaces = 0x00AE5B38; // byte per country
         internal const int CountryCount = 117;
+    }
+
+    /// <summary>The cup competitions and the calls that fill their finals, which CupWishes redirects.</summary>
+    internal static class CupCode
+    {
+        // A team in a match: byte country, byte league, word club number. A match (0xE bytes) starts with its two teams.
+        internal const int TeamSize = 4;
+        internal const int MatchSize = 0x0E;
+
+        // --- Cups of the countries whose leagues are played (CNatPokal), one object each; object 5 is the English league cup.
+        internal const uint CountryIndex = 0x00AE5C97;    // byte per country: its cup's object
+        internal const uint Cups = 0x01BA5390;
+        internal const int CupSize = 0x698;
+        internal const int CupCount = 5;
+        internal const int CupCountry = 0x20;             // word
+        internal const int CupFormat = 0x24;              // word, 0-3
+        internal const int CupRound = 0x28;               // word, FinalRound once the final's teams are set
+        internal const int CupMatches = 0x2C;
+        internal const int FinalRound = 6;
+        internal const uint FinalMatch = 0x008A5E70;      // dword per format (FormatSize apart): index of the final's match
+        internal const int FormatSize = 0x80;
+        internal const uint Draw = 0x00411935;            // cdecl (matches, teams, mode): pairs a round's teams at random
+        internal const uint DrawSite = 0x006D10F6;        // CALL Draw in FUN_006D0ED0 (the winners move up a round)
+        internal const int InCupFlag = 0x8000;            // club flags
+
+        // --- European cups: both finals are filled on season day FinalsDay.
+        internal const uint SeasonDay = 0x00B5CBD4;       // word
+        internal const int FinalsDay = 297;
+        internal const uint ChampionsLeagueFinal = 0x008E9B14; // match
+        internal const uint Winner = 0x00422A7C;          // cdecl (match, &team): copies the winner
+        internal const uint ChampionsLeagueSite = 0x0041D37A; // CALL Winner in FUN_0041C6A9 for the final's second team
+        internal const uint UefaFinal = 0x008E91D0;       // match
+        internal const uint UefaDraw = 0x00411217;        // cdecl (matches, word teams, word mode)
+        internal const uint UefaSite = 0x00420124;        // CALL UefaDraw in FUN_0041FD7E (the winners move up a round)
+        internal const int InUefaFlag = 0x4000;           // club flags
+        internal const uint SetFlags = 0x0063E0D1;        // cdecl (country, club, set, clear): of clubs in played leagues
+        internal const uint NewRound = 0x0063F74A;        // cdecl (&team): what the game resets for a club that moves up
+
+        // --- Cup winners of the countries with a simple table.
+        internal const uint FinalTablesSite = 0x0041AC82; // CALL LeagueCode.FinalTables in FUN_0041AC69 (European places; season end: 0)
+        internal const uint CupWinners = 0x008E83C6;      // byte per country, CupWinnerSize apart: club number
+        internal const int CupWinnerSize = 0x0C;
     }
 
     /// <summary>The game's clock, which GameSpeed redirects: the timeGetTime import slots and how activesim.dll is recognised.</summary>
