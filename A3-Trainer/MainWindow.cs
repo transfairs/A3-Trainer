@@ -44,6 +44,8 @@ namespace A3_Trainer
         private readonly BuildingView buildingView;
         private readonly YouthTalentView youthTalentView;
         private readonly FavouriteView favouriteView;
+        private readonly LicenceView licenceView;
+        private readonly ComputerTransfersView computerTransfersView;
         private readonly PagesView managerPages;
         private readonly HelpView helpView = new HelpView();
         private readonly InterviewEffects interviewEffects;
@@ -62,7 +64,7 @@ namespace A3_Trainer
         private readonly Label waiting;
         private readonly Label withoutClub;
 
-        private enum Page { Squad, Opponent, Amateurs, Other, Club, OtherClub, Manager, SeasonEnd, Cups, Ranking, TvMoney, Buildings, YouthTalent, Favourites }
+        private enum Page { Squad, Opponent, Amateurs, Other, Club, OtherClub, Manager, SeasonEnd, Cups, Ranking, TvMoney, Buildings, YouthTalent, Favourites, Licence, ComputerTransfers }
         private Page page = Page.Squad;
         // The club choice above the tabs of the club page.
         private readonly ComboBox clubCountryBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -101,6 +103,7 @@ namespace A3_Trainer
             club.DropDownItems.Add("Saisonende", null, (s, e) => this.Go(Page.SeasonEnd));
             club.DropDownItems.Add("Pokale", null, (s, e) => this.Go(Page.Cups));
             club.DropDownItems.Add("5-Jahres-Wertung", null, (s, e) => this.Go(Page.Ranking));
+            club.DropDownItems.Add("Lizenz", null, (s, e) => this.Go(Page.Licence));
             club.DropDownItems.Add("Fernsehgeld", null, (s, e) => this.Go(Page.TvMoney));
             club.DropDownItems.Add("Baupreise", null, (s, e) => this.Go(Page.Buildings));
             this.managerMenu.DropDownItems.Add("Manager", null, (s, e) => this.Go(Page.Manager));
@@ -123,6 +126,7 @@ namespace A3_Trainer
             mechanics.DropDownItems.Add(this.overconfidenceMenu);
             mechanics.DropDownItems.Add("Favoriten und Außenseiter", null, (s, e) => this.Go(Page.Favourites));
             mechanics.DropDownItems.Add("Jugendtalente", null, (s, e) => this.Go(Page.YouthTalent));
+            mechanics.DropDownItems.Add("Transfers der Computervereine", null, (s, e) => this.Go(Page.ComputerTransfers));
             var help = new ToolStripMenuItem("?");
             help.DropDownItems.Add("Hilfe", null, (s, e) => this.ShowHelp());
             help.DropDownItems.Add("Onlinehilfe", null, (s, e) => this.OpenHelp());
@@ -179,6 +183,10 @@ namespace A3_Trainer
             this.buildingView = new BuildingView(this.memory, this.game);
             this.youthTalentView = new YouthTalentView(this.memory, this.game) { Talents = new YouthTalent(live, live) };
             this.favouriteView = new FavouriteView(this.memory) { Strengths = new FavouriteStrength(live, live) };
+            var licences = new LicenceRules(live, live);
+            this.licenceView = new LicenceView(this.memory, this.game) { Rules = licences };
+            this.computerTransfersView = new ComputerTransfersView(this.memory, this.game) { Rules = new TransferRules(live, live), Licences = licences };
+            this.licenceView.LimitsChanged += this.computerTransfersView.UpdateLimits;
             this.managerPages = new PagesView().Add("Manager", this.managerView).Add("Person", this.personView).Add("Karriere", this.careerView).Add("Aktien", this.stocksView).Add("Wechsel", this.jobView);
             this.waiting = new Label
             {
@@ -230,6 +238,8 @@ namespace A3_Trainer
             this.buildingView.Reapply();
             this.youthTalentView.Reapply();
             this.favouriteView.Reapply();
+            this.licenceView.Reapply();
+            this.computerTransfersView.Reapply();
             this.Show(this.page);
             this.RecordNavigation(this.HistoryKey(this.page), this.Restorer(this.page));
         }
@@ -338,6 +348,14 @@ namespace A3_Trainer
                 case Page.Buildings:
                     this.ShowScreen(this.buildingView, "Baupreise");
                     this.buildingView.RefreshValues();
+                    break;
+                case Page.Licence:
+                    this.ShowScreen(this.licenceView, "Lizenzen der deutschen Vereine");
+                    this.licenceView.RefreshValues();
+                    break;
+                case Page.ComputerTransfers:
+                    this.ShowScreen(this.computerTransfersView, "Transfers der Computervereine");
+                    this.computerTransfersView.RefreshValues();
                     break;
                 case Page.Favourites:
                     this.ShowScreen(this.favouriteView, "Favoriten und Außenseiter");

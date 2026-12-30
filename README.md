@@ -127,6 +127,11 @@ itself is played as usual), and the cup winners of the other countries, which th
 page; the points of the five finished seasons and of the running one per country. A change moves the country's total
 by the same amount, and saving re-sorts the ranking like the game does at the season end.
 
+**Licences** (`Verein → Lizenz`): every German club of the Bundesligen and Regionalligen with what its licence is decided
+by (its money less loans plus investments), its chance of the licence, and how much it may still lose before the
+licence is at risk; optionally only the clubs at risk. Own limits per league level (1. Bundesliga, 2. Bundesliga,
+Regionalligen) replace the game's: debts up to which the licence is certain and debts from which there is none, with
+the chance falling evenly in between. They apply to human and computer clubs alike.
 **TV money** (`Verein → Fernsehgeld`): the league TV money each club gets per season, for every league of the game's
 table (Germany, England, France, Italy, Spain and six one-league countries). A new amount applies from the next season;
 optionally the clubs of the played leagues get it in the running season too, and their bank balance changes by the
@@ -176,6 +181,11 @@ chances the higher the club's youth budget (at 500,000 DM: 7 % riesig, 13 % gro�
 The page sets own distributions in percent for the new and newly discovered youth players of all clubs, for three levels
 of the youth budget, each with and without a boarding school (which makes no difference in the game), shows the game's
 chances for the own club's youth budget below, and switches back to the game's chances.
+`Transfers der Computervereine`: how often the computer clubs look for players (0 to 500 % of the game's frequency),
+and which strength they look for: a range around their squad's average (e.g. -2 to +3), picked at random or by the
+club's financial power, the richest at the upper end. Optionally they only buy with money in the bank and as long as
+the fee leaves their licence safe, by the limits of the licence page. Which positions they need (missing or weak in the
+squad) stays the game's choice.
 
 **Navigation**: the arrows at the left of the menu (or Alt+← / Alt+→) go back and forward through the pages shown.
 
@@ -242,6 +252,12 @@ Leave the `X` in place: removing it deletes the player entries again.
   the wished candidates to the front of the drawn order, the draw of three risers of Spain as main country
   (FUN_00675698 in FUN_006B122E) to a thunk that puts the wished candidates into the drawn places, and the call of the final
   tables (FUN_006B2E88) to a thunk that gives the eight-club tables points in the wished order and clears all wishes.
+- Licences: `FUN_006941C5` returns a German club's chance in percent from its wealth (`FUN_00623024`) and limits per
+  league level that share their constants with other amounts in the game (safe up to 12 / 6 / 1 million DM of debts, none
+  beyond 24 / 12 / 4 million). The trainer redirects its three calls to a stub with the own limits.
+- Computer clubs' transfers: `FUN_004279F8` handles each club once a week with a list of up to three needs in the club
+  record (+0x34C: budget, then position, wanted strength and priority each). The trainer redirects the calls that store
+  the list, work out the chance of a purchase, check a bidder and carry out the transfer (class `TransferRules`).
 - TV money: at the season start (FUN_00672839) each club in a played league gets a factor from a table in the exe's
   data (`0x008A0308`, one slot per league) times the game's money unit as planned and booked league TV money; the
   booking is part of the bank balance. The game reloads the table from the exe whenever it starts.
@@ -329,6 +345,8 @@ with Ascaron or the developers of *Anstoss 3*.
   of the game they have to be set again.
 - The **TV money** table (`Verein → Fernsehgeld`) lives in the running game as well; after a restart of the game the
   trainer sets the saved amounts again once it is connected (as long as it was kept open). Cup TV money is fixed.
-  The same goes for the distribution of **youth talents** (`Spielmechaniken → Jugendtalente`).
+  The same goes for the distribution of **youth talents** (`Spielmechaniken → Jugendtalente`), the **licence limits**
+  (`Verein → Lizenz`) and the **computer clubs' transfers** (`Spielmechaniken → Transfers der Computervereine`).
+- The game refuses the licence to at most four clubs a season, whatever the limits. Clubs outside Germany need none.
 - Detailed skill values, clubs from countries other than Germany: not checked yet.
 - The UI is built in code (no designer).

@@ -99,6 +99,10 @@
     <Compile Include="Controller\A3Game.Cups.cs" />
     <Compile Include="Controller\YouthTalent.cs" />
     <Compile Include="Controller\FavouriteStrength.cs" />
+    <Compile Include="Controller\RedirectedCalls.cs" />
+    <Compile Include="Controller\LicenceRules.cs" />
+    <Compile Include="Controller\TransferRules.cs" />
+    <Compile Include="Controller\A3Game.Licence.cs" />
     <Compile Include="Controller\A3Game.Leagues.cs" />
     <Compile Include="Controller\A3Game.TvMoney.cs" />
     <Compile Include="Controller\A3Game.Staff.cs" />
@@ -116,6 +120,8 @@
     <Compile Include="Model\ClubStaff.cs" />
     <Compile Include="Model\Building.cs" />
     <Compile Include="Model\CupFinal.cs" />
+    <Compile Include="Model\LicenceOutlook.cs" />
+    <Compile Include="Model\ComputerTransfers.cs" />
     <Compile Include="Model\AssistantCoach.cs" />
     <Compile Include="Model\ClubFinances.cs" />
     <Compile Include="Model\ClubIdentity.cs" />
@@ -144,6 +150,12 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="View\FavouriteView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\LicenceView.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="View\ComputerTransfersView.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="View\BuildingView.cs">

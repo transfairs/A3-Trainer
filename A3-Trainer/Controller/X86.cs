@@ -28,6 +28,9 @@ namespace A3_Trainer.Controller
         /// <summary>jmp rel32 to a label.</summary>
         public X86 Jmp(string label) => this.Op(0xE9).Rel(label);
 
+        /// <summary>call rel32 to a label.</summary>
+        public X86 Call(string label) => this.Op(0xE8).Rel(label);
+
         /// <summary>mov eax, target; call eax; add esp, 4 * arguments (cdecl).</summary>
         public X86 Call(uint target, int arguments) => this.Op(0xB8).U32(target).Op(0xFF, 0xD0, 0x83, 0xC4, (byte)(arguments * 4));
 

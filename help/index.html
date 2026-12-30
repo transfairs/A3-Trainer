@@ -96,8 +96,8 @@
 
           <div class="toc-grid">
             <a class="toc-card" href="#spieler" data-jump="spieler"><h3>Spieler</h3><p>Kader, nächsten Gegner und jeden anderen Verein bearbeiten: Daten, Positionen, Fähigkeiten, Eigenschaften, Vertrag, Privatleben, Wechsel, neue Spieler.</p></a>
-            <a class="toc-card" href="#verein" data-jump="verein"><h3>Verein &amp; Manager</h3><p>Jeder Verein: Daten, Identität, Trikots, Stadion, Finanzen, Anlagen, Präsidium, Teamgeist, Trainerstab und Gelände; Aufsteiger und Abschlusstabellen zum Saisonende, Finalisten und Pokalsieger, die 5-Jahres-Wertung, das Fernsehgeld der Ligen, die Baupreise; der Manager: Vertrag, Person, Karriere, Aktien und Vereinswechsel.</p></a>
-            <a class="toc-card" href="#mechaniken" data-jump="mechaniken"><h3>Spielmechaniken</h3><p>Hilfen während des Spiels, etwa die Wirkung jeder Interview-Antwort, die Spielgeschwindigkeit, die Überheblichkeit der Favoriten, eigene Regeln für Favoriten und Außenseiter oder das Talent neuer Jugendspieler.</p></a>
+            <a class="toc-card" href="#verein" data-jump="verein"><h3>Verein &amp; Manager</h3><p>Jeder Verein: Daten, Identität, Trikots, Stadion, Finanzen, Anlagen, Präsidium, Teamgeist, Trainerstab und Gelände; Aufsteiger und Abschlusstabellen zum Saisonende, Finalisten und Pokalsieger, die 5-Jahres-Wertung, die Lizenzen, das Fernsehgeld der Ligen, die Baupreise; der Manager: Vertrag, Person, Karriere, Aktien und Vereinswechsel.</p></a>
+            <a class="toc-card" href="#mechaniken" data-jump="mechaniken"><h3>Spielmechaniken</h3><p>Hilfen während des Spiels, etwa die Wirkung jeder Interview-Antwort, die Spielgeschwindigkeit, die Überheblichkeit der Favoriten, eigene Regeln für Favoriten und Außenseiter, das Talent neuer Jugendspieler oder die Transfers der Computervereine.</p></a>
             <a class="toc-card" href="#faq" data-jump="faq"><h3>Fehlerbehebung</h3><p>Häufige Fragen, bekannte Grenzen und die Logdatei.</p></a>
           </div>
         </div>
@@ -429,6 +429,17 @@
             <img class="screenshot" src="img/ranking.png" alt="5-Jahres-Wertung: Rangliste der Länder und die Punkte Italiens je Saison">
           </fieldset>
           <fieldset class="groupbox">
+            <legend>Lizenz (<span class="menu-path">Verein → Lizenz</span>)</legend>
+            <p>Die Seite zeigt alle deutschen Vereine der Bundesligen und Regionalligen und wie es um ihre Lizenz steht. Mit <span class="menu-path">Nur gefährdete Vereine zeigen</span> bleiben die übrig, deren Chance unter 100 % liegt.</p>
+            <dl class="field-list">
+              <dt>Vermögen</dt><dd>Kontostand ohne Kredite plus Anlagen. Danach entscheidet das Spiel über die Lizenz.</dd>
+              <dt>Chance</dt><dd>Mit welcher Wahrscheinlichkeit der Verein beim jetzigen Stand die Lizenz bekommt.</dd>
+              <dt>Spielraum</dt><dd>Wie viel DM der Verein noch verlieren kann, bis die Lizenz in Gefahr gerät. Ein negativer Wert sagt, wie viel ihm zur sicheren Lizenz fehlt.</dd>
+            </dl>
+            <p>Mit <span class="menu-path">Eigene Grenzen</span> legen Sie für 1. Bundesliga, 2. Bundesliga und Regionalligen fest, bis zu welchen Schulden die Lizenz sicher ist und ab welchen es keine gibt. Dazwischen sinkt die Chance gleichmäßig. Die Grenzen gelten für alle deutschen Vereine, auch für reiche Computervereine, die sonst immer eine Lizenz bekommen. Pro Saison verweigert das Spiel höchstens vier Vereinen die Lizenz. <span class="menu-path">Wie im Spiel</span> stellt die Grenzen des Spiels wieder her. Die Werte gelten, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.</p>
+            <img class="screenshot" src="img/licences.png" alt="Lizenz: Vereine mit Vermögen, Chance und Spielraum, darunter die Schuldengrenzen je Liga">
+          </fieldset>
+          <fieldset class="groupbox">
             <legend>Fernsehgeld (<span class="menu-path">Verein → Fernsehgeld</span>)</legend>
             <p>Die Fernseheinnahmen aus dem Ligabetrieb: links die Ligen aller Länder, für die das Spiel einen Betrag kennt, rechts der Betrag der ausgewählten Liga.</p>
             <dl class="field-list">
@@ -540,6 +551,18 @@
             <p>Unter <span class="menu-path">Spielmechaniken → Jugendtalente</span> legen Sie mit <span class="menu-path">Eigene Verteilung</span> selbst fest, mit wie viel Prozent jedes Talent vorkommt. Dafür gibt es drei Stufen nach dem Jugendetat, jeweils für Vereine ohne und mit Jugendinternat. Ab welchem Etat die zweite und dritte Stufe gelten, stellen Sie links ein. Jede Zeile muss 100 % ergeben, <span class="btn-tag">Erste Zeile für alle</span> übernimmt die erste Zeile in die übrigen. Darunter zeigt die Seite die Verteilung des Spiels beim Jugendetat Ihres Vereins. Die eigene Verteilung gilt für die neuen Jugendspieler aller Vereine; wer schon im Verein ist, behält sein Talent. <span class="menu-path">Wie im Spiel</span> stellt die Chancen des Spiels wieder her. Die Einstellung gilt, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.</p>
             <img class="screenshot" src="img/youth-talents.png" alt="Jugendtalente: Verteilung in Prozent für drei Stufen des Jugendetats, jeweils ohne und mit Jugendinternat">
           </fieldset>
+          <fieldset class="groupbox">
+            <legend>Transfers der Computervereine</legend>
+            <p>Computervereine suchen Spieler für Positionen, die in ihrem Kader fehlen oder schwach besetzt sind. Unter <span class="menu-path">Spielmechaniken → Transfers der Computervereine</span> stellen Sie ein, wie sie das tun.</p>
+            <dl class="field-list">
+              <dt>Transferaktivität</dt><dd>Wie oft die Vereine nach Spielern suchen, von 0 bis 500 %. 100 % entspricht dem Spiel, bei 0 % suchen sie gar nicht.</dd>
+              <dt>Gesuchte Stärke</dt><dd>Im Spiel suchen die Vereine etwa die Durchschnittsstärke ihres Kaders. Mit einer eigenen Abweichung, zum Beispiel von -2 bis +3, sucht ein Verein mit Durchschnitt 8 Spieler der Stärke 6 bis 11. Ein Punkt mehr oder weniger ist erlaubt.</dd>
+              <dt>Je höher die Finanzkraft, desto stärker</dt><dd>Die ärmsten Vereine suchen am unteren, die reichsten am oberen Ende der Abweichung. Ohne Haken entscheidet der Zufall. Die Finanzkraft eines Vereins steht auf dem Reiter <span class="menu-path">Identität</span>.</dd>
+              <dt>Käufe</dt><dd>Mit Haken kauft ein Verein nur, wenn sein Konto im Plus ist und seine Lizenz nach der Ablöse noch sicher wäre. Es gelten die Grenzen der Seite <span class="menu-path">Verein → Lizenz</span>, im Ausland ebenso. Ablösefreie Spieler kann jeder Verein holen.</dd>
+            </dl>
+            <p>Vereine mit einem Spieler als Manager oder Trainer sind nicht betroffen. Die Werte gelten, solange das Spiel läuft; nach einem Neustart des Spiels setzt der Trainer sie wieder, sobald er verbunden ist.</p>
+            <img class="screenshot" src="img/computer-transfers.png" alt="Transfers der Computervereine: Aktivität, gesuchte Stärke und Käufe nach Kassenlage">
+          </fieldset>
         </div>
       </section>
 
@@ -587,7 +610,7 @@
               <li>Bei <strong>Torhütern</strong> zeigt das Spiel eine niedrigere Kondition an als gespeichert.</li>
               <li>Mehrere Manager: Zeigt der Trainer nicht den Manager, der am Zug ist, wählen Sie ihn im Menü <span class="menu-path">Trainer</span>.</li>
               <li>Die Einstellungen unter <span class="menu-path">Verein → Saisonende</span> und <span class="menu-path">Verein → Pokale</span> speichert das Spiel nicht im Spielstand; nach einem Neustart des Spiels sind sie neu zu setzen.</li>
-              <li>Das <span class="menu-path">Fernsehgeld</span>, die <span class="menu-path">Baupreise</span>, die Regeln für <span class="menu-path">Favoriten und Außenseiter</span> und die Verteilung der <span class="menu-path">Jugendtalente</span> setzt der Trainer nach einem Neustart des Spiels nur dann wieder, wenn er dazwischen geöffnet blieb.</li>
+              <li>Das <span class="menu-path">Fernsehgeld</span>, die <span class="menu-path">Baupreise</span>, die Grenzen für die <span class="menu-path">Lizenz</span>, die Regeln für <span class="menu-path">Favoriten und Außenseiter</span>, die Verteilung der <span class="menu-path">Jugendtalente</span> und die <span class="menu-path">Transfers der Computervereine</span> setzt der Trainer nach einem Neustart des Spiels nur dann wieder, wenn er dazwischen geöffnet blieb.</li>
             </ul>
           </fieldset>
 

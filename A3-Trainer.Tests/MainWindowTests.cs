@@ -395,6 +395,10 @@ namespace A3_Trainer.Tests
 
                 TestHelpers.Click(MenuItem(window, "Spielmechaniken", "Favoriten und Außenseiter"));
                 Assert.IsType<FavouriteView>(Shown(window));
+                TestHelpers.Click(MenuItem(window, "Verein", "Lizenz"));
+                Assert.IsType<LicenceView>(Shown(window));
+                TestHelpers.Click(MenuItem(window, "Spielmechaniken", "Transfers der Computervereine"));
+                Assert.IsType<ComputerTransfersView>(Shown(window));
 
                 // The manager himself can be edited, his contract and the board's trust can't.
                 TestHelpers.Click(MenuItem(window, "Trainer", "Manager"));
