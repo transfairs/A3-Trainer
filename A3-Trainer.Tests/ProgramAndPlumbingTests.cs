@@ -149,6 +149,22 @@ namespace A3_Trainer.Tests
         });
 
         [Fact]
+        public void Theme_TabsAreAsHighAsTheirText() => StaThread.Run(() =>
+        {
+            using (var small = new Font("Microsoft Sans Serif", 8.25f))
+            using (var large = new Font("Microsoft Sans Serif", 24f))
+            using (var tabs = new TabControl { Font = small, ItemSize = new Size(80, 18) })
+            {
+                A3Theme.Apply(tabs);
+                Assert.Equal(Math.Max(18, small.Height + 4), tabs.ItemSize.Height);
+                tabs.Font = large;
+                Assert.Equal(new Size(80, large.Height + 4), tabs.ItemSize);
+                tabs.Font = small;
+                Assert.Equal(Math.Max(18, small.Height + 4), tabs.ItemSize.Height);
+            }
+        });
+
+        [Fact]
         public void Theme_MenuColoursAreTheGames()
         {
             using (var menu = new MenuStrip())

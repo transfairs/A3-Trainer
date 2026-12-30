@@ -79,6 +79,9 @@ namespace A3_Trainer
         {
             this.Text = "A3-Trainer";
             this.ShowDialogBox = dialog => dialog.ShowDialog(this);
+            // Held back until the window has its size and content: scaled any earlier, the size set
+            // below would undo the DPI scaling and only the text would grow.
+            this.SuspendLayout();
             this.Font = new Font("Microsoft Sans Serif", 8.25f);
             this.AutoScaleMode = AutoScaleMode.Font;
             this.AutoScaleDimensions = new SizeF(6F, 13F);
@@ -131,6 +134,8 @@ namespace A3_Trainer
             this.Controls.Add(this.content);
             this.Controls.Add(this.menu);
             this.MainMenuStrip = this.menu;
+            this.ResumeLayout(false);
+            this.PerformLayout();
 
             var live = new LiveGameMemory(this.memory);
             this.game = new A3Game(live);
@@ -195,7 +200,24 @@ namespace A3_Trainer
 
             var observer = new A3Observer(this, this.memory, this.game);
             this.InitShell(this.content, observer.Observe);
+            this.Load += (s, e) => this.FitInto(Screen.FromControl(this).WorkingArea);
             this.ShowWaiting();
+        }
+
+        /// <summary>
+        /// Shrinks the window, and the size it can't go below, where the scaled layout is larger than
+        /// <paramref name="area"/> (a small screen with a high scaling); the pages shrink with it.
+        /// </summary>
+        internal void FitInto(Rectangle area)
+        {
+            var fitting = new Size(Math.Min(this.Width, area.Width), Math.Min(this.Height, area.Height));
+            if (fitting == this.Size)
+                return;
+            this.MinimumSize = fitting;
+            this.Bounds = new Rectangle(
+                Math.Max(area.Left, Math.Min(this.Left, area.Right - fitting.Width)),
+                Math.Max(area.Top, Math.Min(this.Top, area.Bottom - fitting.Height)),
+                fitting.Width, fitting.Height);
         }
 
         /// <summary>Called by the observer once a career is loaded (also after loading another one).</summary>

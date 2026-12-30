@@ -14,6 +14,18 @@ namespace A3_Trainer.Tests
     public class AboutDialogTests
     {
         [Fact]
+        public void Layout_GrowsWithTheScreensScaling() => StaThread.Run(() =>
+        {
+            using (var normal = new AboutDialog(1f))
+            using (var large = new AboutDialog(2f))
+            {
+                Assert.Equal(new System.Drawing.Size(480, 220), normal.ClientSize);
+                Assert.Equal(new System.Drawing.Size(960, 440), large.ClientSize);
+                Assert.Equal(new System.Drawing.Rectangle(756, 360, 180, 56), large.Controls["OkButton"].Bounds);
+            }
+        });
+
+        [Fact]
         public void Version_ComesFromTheAssembly()
         {
             string stamped = typeof(AboutDialog).Assembly

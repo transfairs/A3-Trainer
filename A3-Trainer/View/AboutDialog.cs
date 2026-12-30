@@ -28,30 +28,39 @@ namespace A3_Trainer.View
         internal static string Version => ((AssemblyInformationalVersionAttribute)typeof(AboutDialog).Assembly
             .GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false)[0]).InformationalVersion;
 
-        /// <summary>Builds the dialog.</summary>
-        internal AboutDialog()
+        private readonly float zoom;
+
+        /// <summary>Builds the dialog for the screen's DPI.</summary>
+        internal AboutDialog() : this(ScreenZoom())
         {
+        }
+
+        /// <summary>Builds the dialog <paramref name="zoom"/> times the size it was designed at for 96 dpi, as its fonts grow with the screen's DPI.</summary>
+        internal AboutDialog(float zoom)
+        {
+            this.zoom = zoom;
+            this.AutoScaleMode = AutoScaleMode.None;
             this.Text = "Über A3-Trainer";
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = this.MinimizeBox = false;
             this.ShowInTaskbar = false;
             this.StartPosition = FormStartPosition.CenterParent;
             this.Font = SystemFonts.MessageBoxFont;
-            this.ClientSize = new Size(480, 220);
+            this.ClientSize = this.Zoomed(0, 0, 480, 220).Size;
             this.BackColor = A3Theme.Panel;
 
-            var picture = new PictureBox { Name = "Logo", Image = LoadLogo(), SizeMode = PictureBoxSizeMode.Normal, BackColor = Color.Transparent };
-            picture.SetBounds(12, 12, 64, 64);
+            var picture = new PictureBox { Name = "Logo", Image = LoadLogo(), SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
+            picture.Bounds = this.Zoomed(12, 12, 64, 64);
             this.Controls.Add(picture);
             int x = 88;
-            int w = this.ClientSize.Width - x - 12;
+            int w = 480 - x - 12;
 
             var title = new Label { Name = "TitleLabel", Text = "A3-Trainer", Font = new Font(this.Font.FontFamily, this.Font.Size * 1.5f, FontStyle.Bold), AutoSize = false };
-            title.SetBounds(x, 10, w - 110, 30);
+            title.Bounds = this.Zoomed(x, 10, w - 110, 30);
             var version = new Label { Name = "VersionLabel", Text = "v" + Version, AutoSize = false, TextAlign = ContentAlignment.MiddleRight };
-            version.SetBounds(this.ClientSize.Width - 122, 14, 110, 22);
+            version.Bounds = this.Zoomed(480 - 122, 14, 110, 22);
             var description = new Label { Text = "Echtzeit-Speichereditor für Anstoss 3 (Version 1.40).", AutoSize = false };
-            description.SetBounds(x, 44, w, 20);
+            description.Bounds = this.Zoomed(x, 44, w, 20);
             this.Controls.AddRange(new Control[] { title, version, description });
 
             this.AddLink(x, 72, w, 20, "GitHub: " + GithubUrl, GithubUrl, GithubUrl);
@@ -59,11 +68,20 @@ namespace A3_Trainer.View
             this.AddLink(x, 122, w, 36, "Protokoll:\n" + LogFolder, LogFolder, LogFolder);
 
             var ok = new Button { Name = "OkButton", Text = "OK", DialogResult = DialogResult.OK };
-            ok.SetBounds(this.ClientSize.Width - 102, 180, 90, 28);
+            ok.Bounds = this.Zoomed(480 - 102, 180, 90, 28);
             this.Controls.Add(ok);
             this.AcceptButton = this.CancelButton = ok;
             A3Theme.Apply(this);
         }
+
+        private static float ScreenZoom()
+        {
+            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+                return g.DpiX / 96f;
+        }
+
+        private Rectangle Zoomed(int x, int y, int w, int h) => new Rectangle(
+            (int)Math.Round(x * this.zoom), (int)Math.Round(y * this.zoom), (int)Math.Round(w * this.zoom), (int)Math.Round(h * this.zoom));
 
         // The logo PNG scaled down to 64 px; it is embedded at build time, so the resource is always there.
         private static Bitmap LoadLogo()
@@ -95,7 +113,7 @@ namespace A3_Trainer.View
             link.Links.Clear();
             for (int i = 0; i < parts.Length; i += 2)
                 link.Links.Add(text.IndexOf(parts[i], StringComparison.Ordinal), parts[i].Length, parts[i + 1]);
-            link.SetBounds(x, y, w, h);
+            link.Bounds = this.Zoomed(x, y, w, h);
             link.LinkClicked += (s, e) => this.OpenLink(e.Link.LinkData as string);
             this.tip.SetToolTip(link, parts[1]);
             this.Controls.Add(link);

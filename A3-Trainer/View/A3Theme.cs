@@ -71,6 +71,9 @@ namespace A3_Trainer.View
                     tabs.DrawMode = TabDrawMode.OwnerDrawFixed;
                     tabs.DrawItem -= DrawGreenTab;
                     tabs.DrawItem += DrawGreenTab;
+                    tabs.FontChanged -= FitTabHeight;
+                    tabs.FontChanged += FitTabHeight;
+                    FitTabHeight(tabs, EventArgs.Empty);
                     break;
                 case TabPage page:
                     page.BackColor = Panel;
@@ -110,6 +113,13 @@ namespace A3_Trainer.View
         private static void DrawDefaultItem(object sender, DrawListViewItemEventArgs e) => e.DrawDefault = true;
 
         private static void DrawDefaultSubItem(object sender, DrawListViewSubItemEventArgs e) => e.DrawDefault = true;
+
+        // The tabs' height is a fixed number of pixels, while their text grows with the window and the screen's DPI.
+        private static void FitTabHeight(object sender, EventArgs e)
+        {
+            var tabs = (TabControl)sender;
+            tabs.ItemSize = new Size(tabs.ItemSize.Width, Math.Max(18, tabs.Font.Height + 4));
+        }
 
         private static void DrawGreenTab(object sender, DrawItemEventArgs e)
         {

@@ -77,7 +77,7 @@ namespace A3_Trainer.View
             {
                 Text = "Die Wertung zählt die abgeschlossenen Spielzeiten; zum Saisonende rückt die laufende Saison nach. " +
                        "Beim Speichern ordnet der Trainer die Länder nach ihrer Wertung neu.",
-                Bounds = new Rectangle(12, y + 26, 272, 80),
+                Bounds = new Rectangle(12, y + 26, 272, 54),
             });
             this.Controls.Add(points);
 

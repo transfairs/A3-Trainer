@@ -545,6 +545,30 @@ namespace A3_Trainer.Tests
         });
 
         [Fact]
+        public void FitInto_ShrinksTheWindowAndItsPages_WhereTheScreenIsSmaller() => StaThread.Run(() =>
+        {
+            using (MainWindow window = Window(WithOpponent()))
+            {
+                window.CreateControl();
+                TestHelpers.Click(MenuItem(window, "Verein", "Eigener Verein"));
+                TestHelpers.Invoke(window, "EnableScaling");
+                var club = (PagesView)Shown(window);
+                Rectangle before = window.Bounds;
+                float font = club.Font.Size;
+
+                window.FitInto(new Rectangle(0, 0, before.Width + 10, before.Height + 10));
+                Assert.Equal(before, window.Bounds);
+
+                window.Location = new Point(300, 200);
+                var area = new Rectangle(0, 0, before.Width * 4 / 5, before.Height * 4 / 5);
+                window.FitInto(area);
+                Assert.Equal(area, window.Bounds);
+                Assert.Equal(area.Size, window.MinimumSize);
+                Assert.True(club.Font.Size < font);
+            }
+        });
+
+        [Fact]
         public void DesignScale_IsOne_ForViewsThatScaleThemselves() => StaThread.Run(() =>
         {
             using (MainWindow window = Window(A3GameTests.Career()))
