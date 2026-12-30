@@ -74,6 +74,7 @@ namespace A3_Trainer.Controller
             if (stations > RecordOffset.MaxStations)
                 stations = 0;
             int joined = RecordOffset.Stations + (stations - 1) * RecordOffset.StationSize;
+            int kind = Byte(RecordOffset.YouthTeam + Math.Max(stations - 1, 0) * RecordOffset.StationSize);
 
             return new Player
             {
@@ -82,7 +83,7 @@ namespace A3_Trainer.Controller
                 JoinedClub = stations > 0 ? new GameDate(Word(joined + 2), Byte(joined + 1), Byte(joined)) : default(GameDate),
                 ClubCountry = Byte(RecordOffset.ClubCountry),
                 ClubNumber = Byte(RecordOffset.ClubNumber),
-                YouthTeam = Byte(RecordOffset.YouthTeam),
+                YouthTeam = kind >= RecordOffset.YoungestTeam && kind <= RecordOffset.OldestTeam ? kind : 0,
                 BirthDate = new GameDate(Word(RecordOffset.BirthYear), Byte(RecordOffset.BirthMonth), Byte(RecordOffset.BirthDay)),
                 Nationality = Byte(RecordOffset.Nationality),
                 SecondNationality = Byte(RecordOffset.SecondNationality),

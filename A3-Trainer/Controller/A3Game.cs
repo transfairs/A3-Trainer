@@ -283,10 +283,36 @@ namespace A3_Trainer.Controller
             return entries;
         }
 
-        /// <summary>All players of the given club or national team, sorted by position and strength.</summary>
+        /// <summary>
+        /// The player numbers of a club's squad: from the working copy while the game holds one, otherwise from the
+        /// record. Null if there is no such list.
+        /// </summary>
+        internal HashSet<int> ClubSquad(ClubKey club)
+        {
+            uint copy = this.ClubCopy(club);
+            if (copy == 0)
+            {
+                int[] list = this.SquadList(club);
+                return list == null || list.Length == 0 ? null : new HashSet<int>(list);
+            }
+
+            int count = this.ReadUInt16(copy + TransferCode.SquadCount);
+            byte[] pointers = count > 0 && count <= A3Addresses.MaxNationalSquad ? this.memory.Read(copy + TransferCode.Squad, count * 4) : null;
+            return pointers == null ? null
+                : new HashSet<int>(Enumerable.Range(0, count).Select(i => (int)this.ReadUInt16(BitConverter.ToUInt32(pointers, i * 4))));
+        }
+
+        /// <summary>
+        /// All players of the given club (squad and youth teams) or national team, sorted by position and strength.
+        /// </summary>
+        /// <remarks>
+        /// A record can keep its club after the player has left the game. Such a player is in no squad list, and unlike
+        /// the youth players, who aren't in it either, belongs to no youth team.
+        /// </remarks>
         internal List<Player> ReadPlayers(ClubKey club)
         {
             var players = new List<Player>();
+            HashSet<int> squad = club.IsNational ? null : this.ClubSquad(club);
             HashSet<int> national = club.IsNational ? new HashSet<int>(this.NationalSquad(club.Country)) : null;
             byte[] all = this.memory.Read(A3Addresses.PlayerArray, A3Addresses.PlayerSlots * A3Addresses.PlayerSize);
             if (all == null)
@@ -313,6 +339,8 @@ namespace A3_Trainer.Controller
                 }
 
                 if (national != null ? !national.Contains(index) : player.ClubCountry != club.Country || player.ClubNumber != club.Number)
+                    continue;
+                if (squad != null && !squad.Contains(index) && !player.IsYouth)
                     continue;
 
                 player.FirstName = this.ReadName(BitConverter.ToUInt16(all, offset + RecordOffset.FirstName));

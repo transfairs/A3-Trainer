@@ -739,7 +739,10 @@ namespace A3_Trainer.Controller
         // season page names it (FUN_00732313); and the day a red card's ban ends (weeks * 7 after the card).
         internal const int LeagueBanReason = 0x230;
         internal const int LeagueBanUntil = 0x1F2;  // word, game day
-        internal const int YouthTeam = 0x32;      // byte: 0 = no youth player, 11/10/9 = A-/B-/C-Jugend (as the youth page lists them)
+        // Kind of the first station, byte: 11/10/9 = A-/B-/C-Jugend (as the youth page lists them), 0 and 1 = first team.
+        // The current station's byte counts: a promoted youth player gets a new station and keeps the old one.
+        internal const int YouthTeam = 0x32;
+        internal const int YoungestTeam = 9, OldestTeam = 11;
         // The current club, as the game writes it back from the working copy (FUN_00637177) and lists the squads;
         // the bytes at +0x30 keep an older club after a transfer.
         internal const int ClubCountry = 0x220;

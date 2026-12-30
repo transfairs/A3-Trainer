@@ -65,6 +65,52 @@ namespace A3_Trainer.Tests
         }
 
         [Fact]
+        public void YouthTeam_IsTheOneOfTheCurrentStation()
+        {
+            byte[] r = PlayerCodecTests.HuhnRecord();
+            void Station(int number, byte kind) => r[RecordOffset.YouthTeam + number * RecordOffset.StationSize] = kind;
+            void Count(byte count) => r[RecordOffset.StationCount] = count;
+
+            Count(1);
+            Station(0, 11);
+            Assert.Equal(11, PlayerCodec.FromRecord(r, 0, 1039).YouthTeam);
+            Count(2);
+            Station(1, 0);                                         // promoted to the first team
+            Assert.False(PlayerCodec.FromRecord(r, 0, 1039).IsYouth);
+            Station(1, 1);                                         // came with a transfer
+            Assert.False(PlayerCodec.FromRecord(r, 0, 1039).IsYouth);
+            Count(0);
+            Assert.Equal(11, PlayerCodec.FromRecord(r, 0, 1039).YouthTeam);
+        }
+
+        // Player 1041 has left the game but his record still names München.
+        [Fact]
+        public void Players_WhoLeftTheGame_ArentListed()
+        {
+            FakeGameMemory m = WithSquadExtras();
+            A3GameTests.PutPlayer(m, 1041, 14, 1, 1, 9);
+            var game = new A3Game(m);
+            int[] Listed() => game.ReadPlayers(new ClubKey(14, 1)).Select(p => p.Index).OrderBy(i => i).ToArray();
+            Assert.Equal(new[] { 352, 1039, 1041 }, Listed());     // no squad list: nothing to go by
+
+            m.PutUInt16(Club(1) + A3Addresses.SquadCount, 1);
+            m.PutUInt16(Club(1) + A3Addresses.SquadPlayers, 1039);
+            Assert.Equal(new[] { 352, 1039 }, Listed());
+
+            // Loaded club: its working copy counts, the record is older.
+            const uint copy = 0x0A6BFB8, first = 0x07000000;
+            m.Map(A3Addresses.ClubCache, A3Addresses.ClubCacheSlots * A3Addresses.ClubCacheEntrySize);
+            m.Put(A3Addresses.ClubCache, 1, 14, 1);
+            m.PutUInt32(A3Addresses.ClubCache + A3Addresses.ClubCacheObject, copy);
+            m.PutUInt16(copy + TransferCode.SquadCount, 1);
+            m.PutUInt32(copy + TransferCode.Squad, first);
+            m.PutUInt16(first, 1041);
+            Assert.Equal(new[] { 352, 1041 }, Listed());
+            m.PutUInt16(copy + TransferCode.SquadCount, 0);
+            Assert.Equal(new[] { 352, 1039, 1041 }, Listed());
+        }
+
+        [Fact]
         public void AmateurClub_ComesFromTheRecord()
         {
             var game = new A3Game(WithSquadExtras());
